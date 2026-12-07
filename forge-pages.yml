@@ -1,0 +1,12 @@
+# forge-pages repo config, see https://github.com/forge-pages/forge-pages/blob/main/docs/spec/05-configuration.md
+# The build output directory is set in .github/workflows/pages.yml.
+
+# Applied on production deploys only. Serves once DNS is verified
+# (TXT _forge-pages.playground.dafnik.me + CNAME to the project host).
+domain: playground.dafnik.me
+
+headers:
+  # Astro emits content-hashed assets into /_astro/.
+  - for: /_astro/*
+    set:
+      Cache-Control: public, max-age=31536000, immutable
