@@ -16,15 +16,14 @@ concurrency:
   group: pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  FORGE_PAGES_SERVER: https://pages.dafnik.me
-  FORGE_PAGES_VERSION: 0.1.0-beta.2
-
 jobs:
   deploy:
     name: Deploy playground
     # Fork PRs get no CI identity token, so they can't deploy a preview.
     if: github.event.action != 'closed' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    environment:
+      name: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
+      url: ${{ steps.pages.outputs.url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -38,28 +37,8 @@ jobs:
         run: pnpm build:playground
 
       - name: deploy to forge-pages
-        id: deploy
-        uses: forge-pages/action@0.1.0-beta.2
+        id: pages
+        uses: forge-pages/action@v0
         with:
-          server: ${{ env.FORGE_PAGES_SERVER }}
-          version: ${{ env.FORGE_PAGES_VERSION }}
+          server: https://pages.dafnik.me
           dir: ./apps/playground/dist/
-
-  cleanup:
-    name: Remove playground preview
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: delete forge-pages preview
-        uses: forge-pages/action@0.1.0-beta.2
-        # Without the secret the preview expires via the server's preview TTL.
-        if: env.FORGE_PAGES_TOKEN != ''
-        env:
-          FORGE_PAGES_TOKEN: ${{ secrets.FORGE_PAGES_PREVIEW_TOKEN }}
-        with:
-          server: ${{ env.FORGE_PAGES_SERVER }}
-          version: ${{ env.FORGE_PAGES_VERSION }}
-          delete: 'true'
-          token: ${{ env.FORGE_PAGES_TOKEN }}
-          comment: 'false'
