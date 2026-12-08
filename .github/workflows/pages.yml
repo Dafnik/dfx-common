@@ -20,7 +20,7 @@ jobs:
   deploy:
     name: Deploy playground
     # Fork PRs get no CI identity token, so they can't deploy a preview.
-    if: github.event.action != 'closed' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     environment:
       name: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
       url: ${{ steps.pages.outputs.url }}
