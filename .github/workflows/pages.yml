@@ -40,5 +40,5 @@ jobs:
         id: pages
         uses: forge-pages/action@v0
         with:
-          server: https://pages.dafnik.me
+          server: https://pages.dafnik.dev
           dir: ./apps/playground/dist/
