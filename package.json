@@ -67,7 +67,7 @@
     "@tailwindcss/postcss": "4.3.5",
     "@trivago/prettier-plugin-sort-imports": "6.1.2",
     "@types/express": "5.0.6",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "angular-eslint": "22.8.0",
     "angular-http-server": "1.12.0",
