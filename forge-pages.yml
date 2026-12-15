@@ -3,7 +3,7 @@
 
 # Applied on production deploys only. Serves once DNS is verified
 # (TXT _forge-pages.playground.dafnik.me + CNAME to the project host).
-domain: playground.dafnik.me
+domain: [playground.dafnik.dev, playground.dafnik.me]
 
 headers:
   # Astro emits content-hashed assets into /_astro/.
