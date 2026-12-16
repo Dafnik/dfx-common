@@ -6,7 +6,7 @@
 [![npm bundle size](https://npmx.dev/api/registry/badge/size/dfx-qrcode?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-qrcode)
 [![npm download per month](https://npmx.dev/api/registry/badge/downloads-month/dfx-qrcode?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-qrcode)
 
-**[Live Demo](https://playground.dafnik.me/qrcode/)**
+**[Live Demo](https://playground.dafnik.dev/qrcode/)**
 
 ## Features
 
@@ -273,4 +273,4 @@ The table below shows the maximum number of storable characters in each encoding
 
 If no version is specified, the more suitable value will be used. Unless a specific version is required, this option is not needed.
 
-By [Dafnik](https://dafnik.me)
+By [Dafnik](https://dafnik.dev)

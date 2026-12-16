@@ -11,11 +11,7 @@ Working with [@ng-bootstrap/ng-bootstrap](https://npmx.dev/package/%40ng-bootstr
 
 ### Demo
 
-[![Demo video](https://share.dafnik.me/dfx-bootstrap-table-demo/dfx_bootstrap_table_demo.gif)](https://share.dafnik.me/dfx-bootstrap-table-demo/dfx_bootstrap_table_demo.mp4)
-[Click me](https://share.dafnik.me/dfx-bootstrap-table-demo/dfx_bootstrap_table_demo.mp4) (or the video) for a faster
-version
-
-**Visit the [demo](https://playground.dafnik.me/bootstrap-table) in the browser.**
+**Visit the [demo](https://playground.dafnik.dev/bootstrap-table) in the browser.**
 
 ### Description
 
@@ -399,4 +395,4 @@ functionality by extending a different base class, the DataSource base class can
 instead (`MyCustomDataSource extends SomeOtherBaseClass implements DataSource`) to respect Typescript's restriction to
 only implement one base class.
 
-By [Dafnik](https://dafnik.me)
+By [Dafnik](https://dafnik.dev)

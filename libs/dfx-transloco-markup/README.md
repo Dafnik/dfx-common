@@ -6,7 +6,7 @@ A translation component to render translations with markup
 [![npm bundle size](https://npmx.dev/api/registry/badge/size/dfx-transloco-markup?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-transloco-markup)
 [![npm download per month](https://npmx.dev/api/registry/badge/downloads-month/dfx-transloco-markup?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-transloco-markup)
 
-**[Live Demo](https://playground.dafnik.me/transloco-markup/)**
+**[Live Demo](https://playground.dafnik.dev/transloco-markup/)**
 
 Fork of [ngx-transloco-markup](https://github.com/dscheerens/ngx-transloco-markup).
 

@@ -6,7 +6,7 @@
 [![npm bundle size](https://npmx.dev/api/registry/badge/size/dfx-theme?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-theme)
 [![npm download per month](https://npmx.dev/api/registry/badge/downloads-month/dfx-theme?color=7469B6&style=shieldsio)](https://npmx.dev/package/dfx-theme)
 
-**[Live Demo](https://playground.dafnik.me/theme/)**
+**[Live Demo](https://playground.dafnik.dev/theme/)**
 
 Fork of [@slateui/theme](https://github.com/angularcafe/slateui-theme).
 
@@ -529,4 +529,4 @@ ngOnInit() {
 }
 ```
 
-By [Dafnik](https://dafnik.me)
+By [Dafnik](https://dafnik.dev)

@@ -5,7 +5,7 @@
   "private": false,
   "sideEffects": false,
   "license": "MIT",
-  "homepage": "https://playground.dafnik.me/bootstrap-table/all",
+  "homepage": "https://playground.dafnik.dev/bootstrap-table/all",
   "keywords": [
     "table",
     "angular",
@@ -28,8 +28,8 @@
   ],
   "author": {
     "name": "Dafnik",
-    "email": "contact@dafnik.me",
-    "url": "https://dafnik.me"
+    "email": "contact@dafnik.dev",
+    "url": "https://dafnik.dev"
   },
   "funding": [
     {

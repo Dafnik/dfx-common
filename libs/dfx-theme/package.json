@@ -5,7 +5,7 @@
   "private": false,
   "schematics": "./schematics/collection.json",
   "license": "MIT",
-  "homepage": "https://playground.dafnik.me/theme/",
+  "homepage": "https://playground.dafnik.dev/theme/",
   "sideEffects": false,
   "ng-add": {
     "save": true
@@ -36,8 +36,8 @@
   ],
   "author": {
     "name": "Dafnik",
-    "email": "contact@dafnik.me",
-    "url": "https://dafnik.me"
+    "email": "contact@dafnik.dev",
+    "url": "https://dafnik.dev"
   },
   "funding": [
     {
