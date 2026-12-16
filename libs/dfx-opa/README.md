@@ -221,4 +221,4 @@ export class MyComponent {
 }
 ```
 
-By [Dafnik](https://dafnik.me)
+By [Dafnik](https://dafnik.dev)

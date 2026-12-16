@@ -4,7 +4,7 @@
   "description": "Angular services, directives and guards for frontend authorization based on @open-policy-agent/opa.",
   "private": false,
   "license": "MIT",
-  "homepage": "https://playground.dafnik.me/opa/",
+  "homepage": "https://playground.dafnik.dev/opa/",
   "sideEffects": false,
   "keywords": [
     "ng",
@@ -22,8 +22,8 @@
   ],
   "author": {
     "name": "Dafnik",
-    "email": "contact@dafnik.me",
-    "url": "https://dafnik.me"
+    "email": "contact@dafnik.dev",
+    "url": "https://dafnik.dev"
   },
   "funding": [
     {

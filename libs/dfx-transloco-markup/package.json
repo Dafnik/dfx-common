@@ -4,7 +4,7 @@
   "description": "A translation component to render translations with markup",
   "private": false,
   "license": "MIT",
-  "homepage": "https://playground.dafnik.me/transloco-markup/",
+  "homepage": "https://playground.dafnik.dev/transloco-markup/",
   "sideEffects": false,
   "keywords": [
     "ng",
@@ -20,8 +20,8 @@
   ],
   "author": {
     "name": "Dafnik",
-    "email": "contact@dafnik.me",
-    "url": "https://dafnik.me"
+    "email": "contact@dafnik.dev",
+    "url": "https://dafnik.dev"
   },
   "funding": [
     {

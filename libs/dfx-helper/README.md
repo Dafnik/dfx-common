@@ -63,4 +63,4 @@ npm install @angular/cdk
 - **Providers**
   - `WindowProvider`
 
-By [Dafnik](https://dafnik.me)
+By [Dafnik](https://dafnik.dev)
