@@ -7,13 +7,13 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
 ```bash
-ng generate component component-name
+vp exec ng generate component component-name
 ```
 
 For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
 
 ```bash
-ng generate --help
+vp exec ng generate --help
 ```
 
 ## Building
@@ -21,7 +21,7 @@ ng generate --help
 To build the library, run:
 
 ```bash
-ng build playground-lib
+vp exec ng build playground-lib
 ```
 
 This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
@@ -46,7 +46,7 @@ Once the project is built, you can publish your library by following these steps
 To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
 
 ```bash
-ng test
+vp exec ng test
 ```
 
 ## Running end-to-end tests
@@ -54,7 +54,7 @@ ng test
 For end-to-end (e2e) testing, run:
 
 ```bash
-ng e2e
+vp exec ng e2e
 ```
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.

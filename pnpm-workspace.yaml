@@ -10,9 +10,6 @@ ignoredBuiltDependencies:
   - '@parcel/watcher'
   - lmdb
   - msgpackr-extract
-minimumReleaseAgeExclude:
-  - '@spartan-ng/brain@1.0.0'
-  - '@spartan-ng/cli@1.0.0'
 onlyBuiltDependencies:
   - esbuild
 packages:

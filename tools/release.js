@@ -320,6 +320,8 @@ function generateChangelog(pkg, tagName, isProd) {
 
   // Filter commits and release tags to the selected package.
   const cliffArgs = [
+    'vp',
+    'exec',
     'git-cliff',
     '--unreleased',
     '--include-path',
@@ -339,7 +341,7 @@ function generateChangelog(pkg, tagName, isProd) {
   }
 
   exec(cliffArgs.join(' '));
-  exec(`pnpm exec prettier --write ${changelogPath}`);
+  exec(`vp exec prettier --write ${changelogPath}`);
 
   return changelogPath;
 }

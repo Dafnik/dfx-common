@@ -3,6 +3,7 @@
 /node_modules
 /dist
 /coverage
+apps/playground/.astro
 apps/playground/dist
 .angular
 package.json

@@ -28,13 +28,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: setup node and pnpm
-        uses: dafnik/setup-node-pnpm@v5
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          install-ignore-scripts: true
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args: [--frozen-lockfile, --ignore-scripts]
 
       - name: build playground
-        run: pnpm build:playground
+        run: vp run build:playground
 
       - name: deploy to forge-pages
         id: pages
