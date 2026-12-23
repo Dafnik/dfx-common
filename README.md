@@ -54,7 +54,7 @@ Each file covers one library. Run the command again for another library or anoth
 Run `vp run release prod` or `vp run release beta` in a clean checkout and select one library. Other libraries and their changesets stay untouched.
 
 - Without a pending changeset, the command asks for a bump and a release note.
-- Add a version, such as `vp run release beta 23.0.0`, to override the calculated one.
+- Add a version, such as `vp run release beta 23.0.0`, to jump ahead of the calculated one. Lower versions are rejected.
 - Add `--dry-run` to preview the version and notes only.
 - After you confirm, it creates a local commit and tag, then prints the push commands. Pushing the tag publishes the release.
 

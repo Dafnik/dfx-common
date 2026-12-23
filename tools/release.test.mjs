@@ -131,6 +131,20 @@ test('supports explicit versions', (t) => {
   assert.equal(git('rev-parse', 'HEAD'), head);
 });
 
+test('rejects explicit versions below the calculated one', (t) => {
+  const { git, version, release, releaseFails } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  assert.match(releaseFails('prod 1.0.1', helper, 'major', 'Breaking', 'y'), /1\.0\.1 is lower than 2\.0\.0/);
+  assert.match(releaseFails('beta 1.9.0', helper, 'major', 'Breaking', 'y'), /1\.9\.0 is lower than 2\.0\.0/);
+  assert.equal(git('rev-parse', 'HEAD'), head);
+  assert.equal(git('status', '--porcelain'), '');
+
+  release('beta 2.0.0', helper, 'major', 'Breaking', 'y');
+  assert.match(releaseFails('prod 1.5.0', helper, 'y'), /1\.5\.0 is lower than 2\.0\.0/);
+  release('prod 2.1.0', helper, 'y');
+  assert.equal(version('dfx-helper'), '2.1.0');
+});
+
 test('dry runs, cancellation and closed input change nothing', (t) => {
   const { git, release, releaseFails } = fixture(t);
   const head = git('rev-parse', 'HEAD');

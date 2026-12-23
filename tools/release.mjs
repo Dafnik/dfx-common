@@ -65,8 +65,10 @@ function nextVersion(pkg, base, changes, beta, override) {
     bumps.find((bump) => changes.some(({ type }) => type === bump)),
   );
   const current = pkg.version.split('-')[0];
-  const target = override ?? (semver.gt(current, planned) ? current : planned);
+  const calculated = semver.gt(current, planned) ? current : planned;
+  const target = override ?? calculated;
   if (semver.valid(target) !== target || semver.prerelease(target)) throw new Error('Expected a version like x.y.z');
+  if (semver.lt(target, calculated)) throw new Error(`${target} is lower than ${calculated}, which the changesets require`);
 
   let version = target;
   if (beta) {
