@@ -1,6 +1,6 @@
 # Changelog
 
-## 22.0.1
+## 22.0.1 - 2026-12-23
 
 ### Patch Changes
 

@@ -12,6 +12,9 @@ const helper = number('dfx-helper');
 const opa = number('dfx-opa');
 const history = '\n## dfx-helper-1.0.0 - 2026-06-10\n\n* Angular 22\n\n[**Full Changelog**](https://example.org)\n';
 
+// Release dates change daily, so only their format is checked.
+const maskDates = (changelog) => changelog.replace(/^(## \d\S*) - \d{4}-\d{2}-\d{2}$/gm, '$1 - DATE');
+
 // Every test runs in its own temporary repository, isolated from the user's Git config.
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'dfx-release-'));
@@ -86,8 +89,8 @@ test('releases betas, an unrelated stable version and the promotion independentl
   const beta1 = '### Patch Changes\n\n- Second fix';
   const beta0 = '### Minor Changes\n\n- New feature\n\n### Patch Changes\n\n- First fix';
   assert.equal(
-    read('libs/dfx-helper/CHANGELOG.md'),
-    `# Changelog\n\n## 1.1.0\n\n${stable}\n\n## 1.1.0-beta.1\n\n${beta1}\n\n## 1.1.0-beta.0\n\n${beta0}\n${history}`,
+    maskDates(read('libs/dfx-helper/CHANGELOG.md')),
+    `# Changelog\n\n## 1.1.0 - DATE\n\n${stable}\n\n## 1.1.0-beta.1 - DATE\n\n${beta1}\n\n## 1.1.0-beta.0 - DATE\n\n${beta0}\n${history}`,
   );
 });
 
@@ -107,8 +110,8 @@ test('formats quoted and multi-line changesets', (t) => {
   commit();
   release('prod', helper, 'y');
   assert.equal(
-    read('libs/dfx-helper/CHANGELOG.md'),
-    `# Changelog\n\n## 2.0.0\n\n### Major Changes\n\n- Drop the old pipe\n\n  ## Migration\n  - Use the new one\n${history}`,
+    maskDates(read('libs/dfx-helper/CHANGELOG.md')),
+    `# Changelog\n\n## 2.0.0 - DATE\n\n### Major Changes\n\n- Drop the old pipe\n\n  ## Migration\n  - Use the new one\n${history}`,
   );
 });
 
@@ -246,7 +249,7 @@ test('publication requires a matching tag, source, build and notes', (t) => {
   release('beta', opa, 'y');
   build();
   assert.equal(publication('dfx-opa-1.0.1-beta.0', 0).trim(), 'beta');
-  assert.match(read('RELEASE_CHANGELOG.md'), /Other fix/);
+  assert.equal(read('RELEASE_CHANGELOG.md'), '### Patch Changes\n\n- Other fix\n');
 
   release('prod', opa, 'y');
   publication('dfx-opa-1.0.1', 1);

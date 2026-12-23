@@ -1,6 +1,6 @@
 # Changelog
 
-## 22.2.0
+## 22.2.0 - 2026-12-23
 
 ### Minor Changes
 
