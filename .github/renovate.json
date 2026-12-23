@@ -9,7 +9,8 @@
     "security:minimumReleaseAgeNpm",
     ":preserveSemverRanges",
     ":rebaseStalePrs",
-    ":semanticCommitTypeAll(chore)"
+    ":semanticCommitTypeAll(chore)",
+    "group:vitePlus"
   ],
   "ignorePaths": ["**/libs/**"],
   "labels": ["dependencies"],
@@ -26,10 +27,6 @@
       "matchPackageNames": ["/^@types/i"]
     },
     {
-      "groupName": "eslint dependencies",
-      "matchPackageNames": ["eslint", "@typescript-eslint/{/,}**"]
-    },
-    {
       "groupName": "typescript dependencies",
       "matchPackageNames": ["typescript", "tslib"]
     },
@@ -42,12 +39,13 @@
       "groupName": "angular monorepo"
     },
     {
-      "excludePackageNames": ["typescript", "tslib", "eslint", "/^@typescript-eslint\\//", "/^@types\\//"],
+      "matchPackageNames": ["!typescript", "!tslib", "!@types/**", "!vite-plus", "!vitest", "!@vitest/**"],
       "groupName": "minor-updates",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
     },
     {
       "groupName": "major-update",
+      "matchPackageNames": ["!vite-plus", "!vitest", "!@vitest/**"],
       "matchUpdateTypes": ["major"]
     }
   ],

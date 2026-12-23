@@ -165,7 +165,8 @@ describe('Theme Strategies & DOM', () => {
     it('should handle undefined strategies gracefully', () => {
       const consoleErrorSpy = vi.spyOn(console, 'error');
 
-      applyTheme('dark', undefined as unknown as any[]);
+      // @ts-expect-error Exercise invalid input from JavaScript callers.
+      applyTheme('dark', undefined);
 
       expect(consoleErrorSpy).toHaveBeenCalled();
 

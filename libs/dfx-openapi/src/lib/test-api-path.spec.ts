@@ -1,5 +1,3 @@
-/* eslint-disable */
-
 describe('test-api-path placeholder', () => {
   it('placeholder', () => {
     expect(true).toBeTruthy();
@@ -129,7 +127,6 @@ export interface paths {
     trace?: never;
   };
 }
-type webhooks = Record<string, never>;
 interface components {
   schemas: {
     IdResponse: {
@@ -176,7 +173,6 @@ interface components {
   headers: never;
   pathItems: never;
 }
-type $defs = Record<string, never>;
 interface operations {
   getAll_1: {
     parameters: {
@@ -196,9 +192,7 @@ interface operations {
     responses: {
       /** @description OK */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content: {
           '*/*': components['schemas']['PaginatedResponseTeamResponse'];
         };
@@ -220,9 +214,7 @@ interface operations {
     responses: {
       /** @description OK */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content: {
           '*/*': components['schemas']['TeamResponse'];
         };
@@ -244,9 +236,7 @@ interface operations {
     responses: {
       /** @description Created */
       201: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content: {
           '*/*': components['schemas']['TeamResponse'];
         };
@@ -266,9 +256,7 @@ interface operations {
     responses: {
       /** @description OK */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content: {
           '*/*': components['schemas']['TeamResponse'];
         };
@@ -288,9 +276,7 @@ interface operations {
     responses: {
       /** @description OK */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content?: never;
       };
     };
@@ -313,9 +299,7 @@ interface operations {
     responses: {
       /** @description OK */
       200: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content?: never;
       };
     };
@@ -340,9 +324,7 @@ interface operations {
     responses: {
       /** @description No Content */
       204: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content?: never;
       };
     };
@@ -362,9 +344,7 @@ interface operations {
     responses: {
       /** @description No Content */
       204: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content?: never;
       };
     };
@@ -389,9 +369,7 @@ interface operations {
     responses: {
       /** @description No Content */
       204: {
-        headers: {
-          [name: string]: unknown;
-        };
+        headers: Record<string, unknown>;
         content?: never;
       };
     };

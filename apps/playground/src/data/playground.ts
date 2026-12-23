@@ -1,8 +1,8 @@
-export type PlaygroundProject = {
+export interface PlaygroundProject {
   title: string;
   text: string;
   href: string;
-};
+}
 
 export const projects: PlaygroundProject[] = [
   {

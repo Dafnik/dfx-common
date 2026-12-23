@@ -13,13 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  pull-requests: write
+  contents: read
 
 jobs:
   oxfmt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: voidzero-dev/setup-vp@v1.23.2
         with:
@@ -31,10 +33,12 @@ jobs:
       - name: Oxfmt
         run: vp fmt --check
 
-  eslint:
+  oxlint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: voidzero-dev/setup-vp@v1.23.2
         with:
@@ -43,8 +47,8 @@ jobs:
           run-install: |
             args: [--frozen-lockfile, --ignore-scripts]
 
-      - name: ESLint
-        run: vp run lint
+      - name: Oxlint
+        run: vp lint
 
   commitlint:
     name: Commitlint Check
@@ -54,19 +58,18 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Commit lint
         uses: dafnik/commitlint@v1
 
-  # JOB to run change detection
   changes:
     runs-on: ubuntu-latest
-    # Required permissions
     permissions:
+      contents: read
       pull-requests: read
     outputs:
-      # Expose matched filters as job 'packages' output variable
       libs: ${{ steps.filter.outputs.changes }}
     steps:
       - uses: actions/checkout@v7
@@ -77,51 +80,57 @@ jobs:
           filters: |
             dfx-helper:
               - 'libs/dfx-helper/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-qrcode:
               - 'libs/dfx-qrcode/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-bootstrap-table:
               - 'libs/dfx-bootstrap-table/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-openapi:
               - 'libs/dfx-openapi/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-transloco-markup:
               - 'libs/dfx-transloco-markup/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-theme:
               - 'libs/dfx-theme/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
             dfx-opa:
               - 'libs/dfx-opa/**'
-              - '{package,tsconfig}.json'
-              - 'pnpm-lock.yaml'
+              - '{angular,package,tsconfig}.json'
+              - 'pnpm-{lock,workspace}.yaml'
+              - 'tools/**'
               - 'vite.config.ts'
               - '.github/**'
 
   test:
     name: Test ${{ matrix.lib }}
     runs-on: ubuntu-latest
-    continue-on-error: true
     needs: changes
     if: ${{ needs.changes.outputs.libs != '[]' && needs.changes.outputs.libs != '' }}
     strategy:
@@ -129,6 +138,8 @@ jobs:
         lib: ${{ fromJSON(needs.changes.outputs.libs) }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: test
         uses: ./.github/actions/test
         with:
@@ -144,6 +155,8 @@ jobs:
         lib: ${{ fromJSON(needs.changes.outputs.libs) }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Vite+
         uses: voidzero-dev/setup-vp@v1.23.2
@@ -154,12 +167,13 @@ jobs:
             args: [--frozen-lockfile, --ignore-scripts]
 
       - name: build ${{ matrix.lib }}
-        shell: bash
+        env:
+          LIB: ${{ matrix.lib }}
         run: |
-          if node -e "process.exit(require('./package.json').scripts['build:${{ matrix.lib }}'] ? 0 : 1)"; then
-            vp run build:${{ matrix.lib }}
+          if node -e "process.exit(require('./package.json').scripts['build:' + process.env.LIB] ? 0 : 1)"; then
+            vp run "build:$LIB"
           else
-            vp exec ng build ${{ matrix.lib }}
+            vp exec ng build "$LIB"
           fi
 
       - uses: actions/upload-artifact@v7
@@ -168,3 +182,53 @@ jobs:
           name: ${{ matrix.lib }}
           path: ./dist/${{ matrix.lib }}/
           retention-days: 1
+
+  playground:
+    name: Build playground and demos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.23.2
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args: [--frozen-lockfile, --ignore-scripts]
+
+      - run: vp run build:playground
+
+  required:
+    name: Required CI
+    needs: [oxfmt, oxlint, commitlint, changes, test, build-lib, playground]
+    if: always()
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          node <<'NODE'
+          const jobs = JSON.parse(process.env.NEEDS);
+          function check(name, expected) {
+            const result = jobs[name]?.result;
+            if (result !== expected) {
+              console.error(`${name}: expected ${expected}, got ${result}`);
+              process.exitCode = 1;
+            }
+          }
+          for (const name of ['oxfmt', 'oxlint', 'commitlint', 'changes', 'playground']) {
+            check(name, 'success');
+          }
+          const output = jobs.changes?.outputs?.libs;
+          const libs = JSON.parse(output);
+          if (!Array.isArray(libs) || (libs.length === 0 && output !== '[]')) {
+            throw new Error('Invalid library detection output');
+          }
+          const expected = output === '[]' ? 'skipped' : 'success';
+          check('test', expected);
+          check('build-lib', expected);
+          NODE

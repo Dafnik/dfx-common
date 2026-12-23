@@ -56,7 +56,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should return valid theme from storage', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue('dark');
+      vi.mocked(mockStorage.getItem).mockReturnValue('dark');
 
       const result = manager.loadTheme('theme');
 
@@ -66,7 +66,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should handle light theme', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue('light');
+      vi.mocked(mockStorage.getItem).mockReturnValue('light');
 
       const result = manager.loadTheme('theme');
 
@@ -75,7 +75,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should handle system theme', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue('system');
+      vi.mocked(mockStorage.getItem).mockReturnValue('system');
 
       const result = manager.loadTheme('theme');
 
@@ -84,7 +84,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should return undefined for invalid theme', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue('invalid');
+      vi.mocked(mockStorage.getItem).mockReturnValue('invalid');
 
       const result = manager.loadTheme('theme');
 
@@ -93,7 +93,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should remove invalid theme from storage', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue('invalid');
+      vi.mocked(mockStorage.getItem).mockReturnValue('invalid');
 
       manager.loadTheme('theme');
 
@@ -102,7 +102,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should return undefined when storage is null', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockReturnValue(null);
+      vi.mocked(mockStorage.getItem).mockReturnValue(null);
 
       const result = manager.loadTheme('theme');
 
@@ -111,7 +111,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should handle storage errors gracefully', () => {
       manager.storage = mockStorage;
-      (mockStorage.getItem as any).mockImplementation(() => {
+      vi.mocked(mockStorage.getItem).mockImplementation(() => {
         throw new Error('Storage access denied');
       });
       const consoleWarnSpy = vi.spyOn(console, 'warn');
@@ -144,7 +144,7 @@ describe('ThemeLocalStorageManager', () => {
 
     it('should handle storage errors gracefully', () => {
       manager.storage = mockStorage;
-      (mockStorage.setItem as any).mockImplementation(() => {
+      vi.mocked(mockStorage.setItem).mockImplementation(() => {
         throw new Error('Quota exceeded');
       });
       const consoleWarnSpy = vi.spyOn(console, 'warn');

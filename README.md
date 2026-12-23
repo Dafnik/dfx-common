@@ -12,7 +12,7 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 | ----------------------------- | ----------------------------------------------- |
 | Format all with Oxfmt         | `vp fmt`                                        |
 | Check formatting              | `vp fmt --check`                                |
-| Lint                          | `vp run lint`                                   |
+| Lint                          | `vp lint`                                       |
 | Test all                      | `vp run test`                                   |
 | Build all libraries and demos | `vp run build`                                  |
 | Build playground              | `vp run build:playground`                       |
@@ -20,6 +20,20 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 | Build                         | `vp exec ng build <LIBRARY>`                    |
 | Serve demo                    | `vp exec ng serve <DEMO>`                       |
 | Release                       | `node tools/release.js <prod\|beta> <VERSION?>` |
+
+## Linting
+
+Run `vp lint` (or `vp run lint`) from the root. Oxlint checks the libraries, demos, playground scripts, and repository tooling.
+It skips `libs/ui` because Spartan manages the Helm components there.
+Angular template checks run through each component. After an HTML-only edit, lint the owning TypeScript file or run the full command as CI does.
+External template diagnostics point to `templateUrl` and include the HTML position. ESLint remains a peer for the template bridge.
+
+## Branch protection
+
+Select **Required CI** as the sole required status check. It requires formatting, linting, commitlint, change detection, the playground build
+(including all five demos), and tests and builds for every affected library. Shared build and tooling changes select all seven libraries.
+Only a successful detection result of `[]` allows both library matrices to skip, for example on a README-only change.
+Failed, cancelled, missing, or unexpectedly skipped jobs fail the check. Pages deployment runs separately and is optional.
 
 ## Subprojects
 

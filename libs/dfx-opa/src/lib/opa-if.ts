@@ -97,8 +97,7 @@ export class OpaIf<T = unknown> {
   public static opaIfUseIfTypeGuard: void;
   static ngTemplateGuard_opaIf: 'binding';
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  static ngTemplateContextGuard<T>(dir: OpaIf<T>, ctx: unknown): ctx is OpaIfContext<Exclude<T, false | 0 | '' | null | undefined>> {
+  static ngTemplateContextGuard<T>(_dir: OpaIf<T>, _ctx: unknown): _ctx is OpaIfContext<Exclude<T, false | 0 | '' | null | undefined>> {
     return true;
   }
 }
@@ -108,8 +107,7 @@ export class OpaIfContext<T = unknown> {
   public opaIf: T = null!;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function assertTemplate(templateRef: TemplateRef<any> | null, property: string | false | null): void {
+function assertTemplate(templateRef: TemplateRef<unknown> | null, property: string | false | null): void {
   if (templateRef && !templateRef.createEmbeddedView) {
     console.error(`${property} must be a TemplateRef.`);
   }

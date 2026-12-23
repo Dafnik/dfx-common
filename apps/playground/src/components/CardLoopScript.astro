@@ -1,9 +1,9 @@
 ---
-type Props = {
+interface Props {
   selector?: string;
   activeClass?: string;
   interval?: number;
-};
+}
 
 const { selector = '[data-loop-card]', activeClass = 'is-active', interval = 2200 } = Astro.props as Props;
 ---
