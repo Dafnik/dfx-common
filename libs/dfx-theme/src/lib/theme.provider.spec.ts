@@ -24,7 +24,6 @@ class CustomThemeService implements ThemeServiceContract {
   isDark = vi.fn(() => true);
   isLight = vi.fn(() => false);
   isSystem = vi.fn(() => false);
-  cleanup = vi.fn();
   ngOnDestroy = vi.fn();
 }
 

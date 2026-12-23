@@ -20,7 +20,7 @@ describe('Theme Config', () => {
   });
 
   it('should create THEME_STORAGE_MANAGER injection token', () => {
-    expect(THEME_STORAGE_MANAGER.toString()).toContain('THEME_STORAGE_KEY');
+    expect(THEME_STORAGE_MANAGER.toString()).toContain('THEME_STORAGE_MANAGER');
   });
 
   it('should create THEME_STRATEGIES injection token with default strategies', () => {

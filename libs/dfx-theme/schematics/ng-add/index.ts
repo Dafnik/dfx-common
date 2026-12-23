@@ -1,5 +1,5 @@
 import { workspaces } from '@angular-devkit/core';
-import { Rule, SchematicsException, Tree, chain } from '@angular-devkit/schematics';
+import { Rule, SchematicContext, SchematicsException, Tree } from '@angular-devkit/schematics';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 
@@ -16,60 +16,128 @@ const DEFAULT_STORAGE_KEY = 'theme';
 const FLASH_PREVENTION_MARKER = 'dfx-theme Flash Prevention';
 const STORAGE_KEY_PLACEHOLDER = '__DFX_THEME_STORAGE_KEY__';
 
+interface ThemeProviderSetup {
+  /** Whether this run enabled storage in the application config. */
+  storageAdded: boolean;
+  /** The storage key the provider uses, or `undefined` if it could not be determined. */
+  storageKey: string | undefined;
+}
+
 export function ngAdd(options: NgAddOptions = {}): Rule {
   return async (tree) => {
     const workspace = await readWorkspace(tree);
     const projectName = resolveProjectName(workspace, options.project);
     const project = getProject(workspace, projectName);
 
-    const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
     const useStorage = options.storage === true || options.storageKey !== undefined;
 
-    return chain([addThemeProvider(project, useStorage, options.storageKey), addFlashPreventionScript(project, storageKey)]);
-  };
-}
+    return (tree, context) => {
+      const setup = setUpThemeProvider(tree, context, project, useStorage, options.storageKey);
+      setUpFlashPreventionScript(tree, context, project, setup);
 
-function addThemeProvider(project: ProjectDefinition, useStorage: boolean, customStorageKey: string | undefined): Rule {
-  return (tree) => {
-    const mainPath = getMainFilePath(project);
-    const configPath = findApplicationConfigPath(tree, mainPath);
-
-    const provider = createThemeProvider(useStorage, customStorageKey);
-    const imports = useStorage ? ['provideTheme', 'withThemeStorage'] : ['provideTheme'];
-
-    addNamedImports(tree, configPath, imports, 'dfx-theme');
-    addProviderToApplicationConfig(tree, configPath, provider);
-
-    return tree;
-  };
-}
-
-function addFlashPreventionScript(project: ProjectDefinition, storageKey: string): Rule {
-  return (tree) => {
-    const indexPath = getIndexHtmlPath(project);
-
-    if (!tree.exists(indexPath)) {
-      throw new SchematicsException(`Could not find the application index.html file at "${indexPath}".`);
-    }
-
-    const indexHtml = tree.readText(indexPath);
-
-    if (indexHtml.includes(FLASH_PREVENTION_MARKER)) {
       return tree;
-    }
-
-    const headMatch = /<head(?:\s[^>]*)?>/i.exec(indexHtml);
-
-    if (headMatch?.index === undefined) {
-      throw new SchematicsException(`Could not find a <head> element in "${indexPath}".`);
-    }
-
-    const recorder = tree.beginUpdate(indexPath);
-    recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(storageKey)}`);
-    tree.commitUpdate(recorder);
-
-    return tree;
+    };
   };
+}
+
+function setUpThemeProvider(
+  tree: Tree,
+  context: SchematicContext,
+  project: ProjectDefinition,
+  useStorage: boolean,
+  customStorageKey: string | undefined,
+): ThemeProviderSetup {
+  const configPath = findApplicationConfigPath(tree, getMainFilePath(project));
+  const source = tree.readText(configPath);
+  const requestedStorageKey = customStorageKey || DEFAULT_STORAGE_KEY;
+  const themeCall = findCall(source, 'provideTheme');
+
+  if (!themeCall) {
+    const storageFeature = useStorage ? createStorageFeature(customStorageKey) : '';
+
+    addNamedImports(tree, configPath, useStorage ? ['provideTheme', 'withThemeStorage'] : ['provideTheme'], 'dfx-theme');
+    addProviderToApplicationConfig(tree, configPath, `provideTheme(${storageFeature})`);
+
+    return { storageAdded: useStorage, storageKey: requestedStorageKey };
+  }
+
+  const storageCall = findCall(source, 'withThemeStorage');
+
+  if (storageCall) {
+    const storageKey = readStorageKey(storageCall);
+
+    if (customStorageKey && customStorageKey !== storageKey) {
+      context.logger.warn(`Theme storage is already configured in "${configPath}". The storage key "${customStorageKey}" was not applied.`);
+    }
+
+    return { storageAdded: false, storageKey };
+  }
+
+  if (useStorage) {
+    addThemeFeature(tree, configPath, themeCall, createStorageFeature(customStorageKey));
+    addNamedImports(tree, configPath, ['withThemeStorage'], 'dfx-theme');
+  }
+
+  return { storageAdded: useStorage, storageKey: requestedStorageKey };
+}
+
+function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, project: ProjectDefinition, setup: ThemeProviderSetup): void {
+  const indexPath = getIndexHtmlPath(project);
+
+  if (!tree.exists(indexPath)) {
+    throw new SchematicsException(`Could not find the application index.html file at "${indexPath}".`);
+  }
+
+  const indexHtml = tree.readText(indexPath);
+  const storageKey = setup.storageKey ?? DEFAULT_STORAGE_KEY;
+
+  if (indexHtml.includes(FLASH_PREVENTION_MARKER)) {
+    if (setup.storageAdded) {
+      updateFlashPreventionStorageKey(tree, context, indexPath, indexHtml, storageKey);
+    }
+    return;
+  }
+
+  const headMatch = /<head(?:\s[^>]*)?>/i.exec(indexHtml);
+
+  if (headMatch?.index === undefined) {
+    throw new SchematicsException(`Could not find a <head> element in "${indexPath}".`);
+  }
+
+  if (setup.storageKey === undefined) {
+    context.logger.warn(
+      `Could not read the storage key passed to withThemeStorage(). Set the same storage key in the flash prevention script in "${indexPath}".`,
+    );
+  }
+
+  const recorder = tree.beginUpdate(indexPath);
+  recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(storageKey)}`);
+  tree.commitUpdate(recorder);
+}
+
+function updateFlashPreventionStorageKey(
+  tree: Tree,
+  context: SchematicContext,
+  indexPath: string,
+  indexHtml: string,
+  storageKey: string,
+): void {
+  const scriptStart = indexHtml.indexOf(FLASH_PREVENTION_MARKER);
+  const scriptEnd = indexHtml.indexOf('</script>', scriptStart);
+  const script = indexHtml.slice(scriptStart, scriptEnd === -1 ? undefined : scriptEnd);
+  const keyMatch = /(\blocalStorage\.getItem\(\s*)(['"])(?:\\.|(?!\2)[^\\])*\2/.exec(script);
+
+  if (!keyMatch) {
+    context.logger.warn(
+      `Could not update the flash prevention script in "${indexPath}". Set its storage key to ${JSON.stringify(storageKey)}.`,
+    );
+    return;
+  }
+
+  const literalStart = scriptStart + keyMatch.index + keyMatch[1].length;
+  const literalEnd = scriptStart + keyMatch.index + keyMatch[0].length;
+
+  tree.overwrite(indexPath, indexHtml.slice(0, literalStart) + toInlineScriptString(storageKey) + indexHtml.slice(literalEnd));
 }
 
 async function readWorkspace(tree: Tree): Promise<WorkspaceDefinition> {
@@ -200,16 +268,77 @@ function findRelativeImportPath(source: string, identifier: string, mainPath: st
   return importPath;
 }
 
-function createThemeProvider(useStorage: boolean, customStorageKey?: string): string {
-  if (!useStorage) {
-    return 'provideTheme()';
+interface CallExpression {
+  /** The offset right after the opening parenthesis. */
+  argumentsStart: number;
+  arguments: string;
+  /** The arguments without comments and string contents. */
+  argumentsCode: string;
+}
+
+function findCall(source: string, functionName: string): CallExpression | undefined {
+  const code = blankCommentsAndStrings(source);
+  const callMatch = new RegExp(`\\b${functionName}\\s*\\(`).exec(code);
+
+  if (!callMatch) {
+    return undefined;
   }
 
-  if (!customStorageKey) {
-    return 'provideTheme(withThemeStorage())';
+  const argumentsStart = callMatch.index + callMatch[0].length;
+  let argumentsEnd = argumentsStart;
+
+  for (let depth = 1; argumentsEnd < code.length; argumentsEnd++) {
+    if (code[argumentsEnd] === '(') {
+      depth++;
+    } else if (code[argumentsEnd] === ')' && --depth === 0) {
+      break;
+    }
   }
 
-  return `provideTheme(withThemeStorage({ key: ${toJavascriptStringLiteral(customStorageKey)} }))`;
+  return {
+    argumentsStart,
+    arguments: source.slice(argumentsStart, argumentsEnd),
+    argumentsCode: code.slice(argumentsStart, argumentsEnd),
+  };
+}
+
+/** Replaces comments and string contents with spaces, so that all offsets stay the same. */
+function blankCommentsAndStrings(source: string): string {
+  return source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|(['"`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, (match, quote: string | undefined) =>
+    quote ? `${quote}${' '.repeat(match.length - 2)}${quote}` : ' '.repeat(match.length),
+  );
+}
+
+/** Reads the key of a `withThemeStorage()` call. Returns `undefined` if it is not a plain string. */
+function readStorageKey(storageCall: CallExpression): string | undefined {
+  const keyMatch = /^\s*\{\s*key\s*:\s*(['"`])([^'"`\\$]*)\1\s*[,}]/.exec(storageCall.arguments);
+
+  if (keyMatch) {
+    return keyMatch[2] || DEFAULT_STORAGE_KEY;
+  }
+
+  const usesDefaultKey = /^\s*(?:\{(?![\s\S]*(?:\bkey\b|\.\.\.))[\s\S]*)?$/.test(storageCall.argumentsCode);
+
+  return usesDefaultKey ? DEFAULT_STORAGE_KEY : undefined;
+}
+
+function addThemeFeature(tree: Tree, path: string, themeCall: CallExpression, feature: string): void {
+  let insertionOffset = themeCall.argumentsStart;
+  let insertion = feature;
+
+  if (themeCall.argumentsCode.trim()) {
+    const whitespace = /^\s*/.exec(themeCall.arguments)?.[0] ?? '';
+    insertionOffset += whitespace.length;
+    insertion += `,${whitespace || ' '}`;
+  }
+
+  const recorder = tree.beginUpdate(path);
+  recorder.insertLeft(insertionOffset, insertion);
+  tree.commitUpdate(recorder);
+}
+
+function createStorageFeature(customStorageKey: string | undefined): string {
+  return customStorageKey ? `withThemeStorage({ key: ${toJavascriptStringLiteral(customStorageKey)} })` : 'withThemeStorage()';
 }
 
 function addNamedImports(tree: Tree, path: string, symbols: string[], moduleName: string): void {
@@ -262,10 +391,6 @@ function insertNamedImport(tree: Tree, path: string, source: string, symbols: st
 function addProviderToApplicationConfig(tree: Tree, path: string, provider: string): void {
   const source = tree.readText(path);
 
-  if (/\bprovideTheme\s*\(/.test(source)) {
-    return;
-  }
-
   const providersMatch = /\bproviders\s*:\s*\[/.exec(source);
 
   if (providersMatch?.index !== undefined) {
@@ -306,11 +431,14 @@ function insertProvidersProperty(tree: Tree, path: string, source: string, provi
 }
 
 function createFlashPreventionScript(storageKey: string): string {
-  const script = readFlashPreventionAsset().replaceAll(STORAGE_KEY_PLACEHOLDER, JSON.stringify(storageKey)).trim();
+  const script = readFlashPreventionAsset()
+    .replace(STORAGE_KEY_PLACEHOLDER, () => toInlineScriptString(storageKey))
+    .trim()
+    .replace(/^(?=.)/gm, '      ');
 
   return `    <!-- ${FLASH_PREVENTION_MARKER} - Prevents FOUC in all browsers -->
     <script>
-      ${script}
+${script}
     </script>`;
 }
 
@@ -343,6 +471,11 @@ function escapeRegExp(value: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Escapes `<`, because `</script>` would end the inline script. */
+function toInlineScriptString(value: string): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
 }
 
 function toJavascriptStringLiteral(value: string): string {

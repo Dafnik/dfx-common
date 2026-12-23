@@ -15,7 +15,7 @@ Fork of [@slateui/theme](https://github.com/angularcafe/slateui-theme).
 - Automatic Theme Detection - Supports light, dark, and system themes with OS preference detection
 - SSR-safe - No hydration mismatch, works with Angular SSR out of the box
 - Flexible Strategies - Choose between class, attribute, color-scheme-based theming
-- Tiny (>10kB minified)
+- Tiny (<10kB minified)
 
 #### Table of Contents
 
@@ -50,6 +50,8 @@ To use a custom localStorage key:
 ```bash
 ng add dfx-theme --storage-key app-theme
 ```
+
+You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the key in the inline script. Storage that is already configured stays unchanged.
 
 For workspaces with multiple applications, pass the target project:
 
@@ -142,9 +144,8 @@ export class CustomThemeService implements ThemeServiceContract {
   isSystem(): boolean {
     return this.theme() === 'system';
   }
-  cleanup(): void {}
   ngOnDestroy(): void {
-    this.cleanup();
+    // Remove your listeners here
   }
 }
 
@@ -181,68 +182,58 @@ body {
 
 ### How to Prevent Theme Flash (FOUC) with an Inline Script
 
-Add this **inline** script to your `index.html` `<head>`:
+`ng add` inserts this script for you. If you installed manually, add this **inline** script to your `index.html` `<head>`:
 
 ```html
 <!-- dfx-theme Flash Prevention - Prevents FOUC in all browsers -->
 <script>
   (function () {
     'use strict';
-    try {
-      const t = localStorage.getItem('theme') || 'system';
-      const e =
-        t === 'system'
-          ? window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-          : t === 'light' || t === 'dark'
-            ? t
-            : 'light';
-      const n = document.documentElement;
-      if (n) {
-        if (e === 'dark') {
-          n.classList.remove('light');
-        } else {
-          n.classList.remove('dark');
-        }
-        n.classList.add(e);
-        n.setAttribute('data-theme', e);
-        n.style.colorScheme = e;
-      }
-    } catch (e) {
-      try {
-        const n = document.documentElement;
-        if (n) {
-          n.classList.remove('dark');
-          n.classList.add('light');
-          n.setAttribute('data-theme', 'light');
-          n.style.colorScheme = 'light';
-        }
-      } catch (e) {}
+
+    // Keep these values in sync with provideTheme().
+    const defaultTheme = 'system';
+    const enableSystem = true;
+    const forcedTheme = undefined;
+
+    function isSupported(theme) {
+      return theme === 'light' || theme === 'dark' || (theme === 'system' && enableSystem);
     }
+
+    function getStoredTheme() {
+      try {
+        return localStorage.getItem('theme');
+      } catch {
+        return null; // localStorage is blocked
+      }
+    }
+
+    const theme = forcedTheme || [getStoredTheme(), defaultTheme].find(isSupported);
+    const isSystemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const resolvedTheme = theme === 'dark' || (theme === 'system' && enableSystem && isSystemDark) ? 'dark' : 'light';
+
+    const root = document.documentElement;
+    root.classList.remove('light', 'dark');
+    root.classList.add(resolvedTheme);
+    root.setAttribute('data-theme', resolvedTheme);
+    root.style.colorScheme = resolvedTheme;
   })();
 </script>
 ```
 
-Minified:
+The script runs before Angular and cannot read your configuration. Keep these values in sync with `provideTheme()`:
 
-<!-- prettier-ignore-start -->
-```javascript
-<!-- dfx-theme Flash Prevention - Prevents FOUC in all browsers -->
-<script>
-  // prettier-ignore
-  !function(){'use strict';try{const t=localStorage.getItem('theme')||'system',e='system'===t?window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light':'light'===t||'dark'===t?t:'light',s=document.documentElement;s&&('dark'===e?s.classList.remove('light'):s.classList.remove('dark'),s.classList.add(e),s.setAttribute('data-theme',e),s.style.colorScheme=e)}catch(t){try{const t=document.documentElement;t&&(t.classList.remove('dark'),t.classList.add('light'),t.setAttribute('data-theme','light'),t.style.colorScheme='light')}catch(t){}}}();
-</script>
-```
-<!-- prettier-ignore-end -->
+- `defaultTheme`, `enableSystem` and `forcedTheme`: the values you pass to `withThemeConfig()`
+- `'theme'` in `localStorage.getItem('theme')`: the `key` you pass to `withThemeStorage()`
+
+The script sets a `light` or `dark` class, `data-theme` and `color-scheme` on `<html>`, so it works with every built-in strategy. When the theme changes, `ThemeService` keeps these markers in sync, whichever strategies you use. Custom strategies run afterwards and can override them.
 
 **Why inline?** Angular does not provide a way to inject scripts into the HTML `<head>` at build time. For true FOUC prevention, the script must run immediately as the HTML is parsed—before any content is rendered. External scripts or Angular providers/services run too late to prevent a flash. This is why the script must be copied directly into your `index.html` head.
 
-**Note:** This approach is SSR-safe: the initial HTML uses the default theme, and the correct theme is applied instantly on page load.
+**Note:** This approach is SSR-safe: the server renders nothing theme specific, and the inline script applies the theme in the browser before the first paint.
 
 #### FAQ: SSR, LocalStorage, and Theme Flash
 
-- The SSR HTML always uses the default theme, since user preferences are only available in the browser.
+- The server HTML contains no theme class, attribute or color scheme, since user preferences are only available in the browser.
 - The inline script applies the correct theme instantly on page load, so users never see a flash of the wrong theme.
 - This is the standard, SSR-safe approach used by modern theme libraries (like next-themes).
 
@@ -333,18 +324,21 @@ provideTheme(withThemeStrategies([themeColorSchemeStrategy]));
 ```
 
 ```css
-@media (prefers-color-scheme: dark) {
-  --bg-color: #1f2937;
-  --text-color: #f9fafb;
+/* CSS */
+:root {
+  --bg-color: light-dark(#ffffff, #1f2937);
+  --text-color: light-dark(#000000, #f9fafb);
 }
 ```
 
 ```html
 <!-- HTML -->
-<html>
+<html style="color-scheme: dark">
   <!-- Dark theme applied -->
 </html>
 ```
+
+This strategy sets the CSS `color-scheme` property, which controls `light-dark()` and native controls. It does not affect `@media (prefers-color-scheme: dark)`, which always follows the operating system.
 
 #### Custom
 
@@ -378,7 +372,9 @@ provideTheme(
 );
 ```
 
-Remember to also change the `key` in the FOUC Inline Script.
+Remember to also change the key in the [inline script](#how-to-prevent-theme-flash-fouc-with-an-inline-script).
+
+A theme is only saved after `setTheme()` or `toggle()`. Visitors who never chose a theme follow `defaultTheme`, even if you change it later.
 
 ### Other
 
@@ -389,10 +385,13 @@ import { provideTheme, withThemeConfig } from 'dfx-theme';
 
 provideTheme(
   withThemeConfig({
+    defaultTheme: 'dark',
     enableSystem: false,
   }),
 );
 ```
+
+`system` is then never the active theme. A stored `system` theme falls back to `defaultTheme`, and `defaultTheme: 'system'`, which is the default, falls back to `light`.
 
 #### Forced Theme (for demos)
 
@@ -405,6 +404,8 @@ provideTheme(
   }),
 );
 ```
+
+`setTheme()` and `toggle()` have no effect while a theme is forced. With `forcedTheme: 'system'`, the app always follows the operating system.
 
 ## API Reference
 
@@ -421,11 +422,10 @@ provideTheme(
 #### Methods
 
 - `setTheme(theme: 'light' | 'dark' | 'system')` - Set the theme
-- `toggle()` - Cycle through themes (light → dark → system)
+- `toggle()` - Cycle through themes (light → dark → system, or light → dark if `enableSystem` is `false`)
 - `isDark()` - Check if current theme is dark
 - `isLight()` - Check if current theme is light
 - `isSystem()` - Check if using system theme
-- `cleanup()` - Manual cleanup (automatically called on destroy)
 
 ### Example Usage
 
@@ -463,30 +463,7 @@ export class ExampleComponent {
 
 ## Lifecycle Management
 
-The ThemeService automatically handles cleanup when the application is destroyed. However, you can also manually manage the lifecycle:
-
-### Manual Cleanup
-
-```typescript
-import { Component, OnDestroy, inject } from '@angular/core';
-
-import { ThemeService } from 'dfx-theme';
-
-@Component({
-  selector: 'app-example',
-  template: `
-    ...
-  `,
-})
-export class ExampleComponent implements OnDestroy {
-  private themeService = inject(ThemeService);
-
-  ngOnDestroy() {
-    // Manual cleanup (optional - automatic cleanup is handled)
-    this.themeService.cleanup();
-  }
-}
-```
+`ThemeService` lives as long as your application. It follows the operating system theme the whole time and removes its listener when the application is destroyed. You don't need to clean up anything yourself.
 
 ## Advanced Usage
 

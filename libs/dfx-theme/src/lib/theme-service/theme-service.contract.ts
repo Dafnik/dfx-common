@@ -16,5 +16,4 @@ export interface ThemeServiceContract extends OnDestroy {
   isDark(): boolean;
   isLight(): boolean;
   isSystem(): boolean;
-  cleanup(): void;
 }
