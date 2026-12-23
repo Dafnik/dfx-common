@@ -50,19 +50,8 @@ jobs:
       - name: Oxlint
         run: vp lint
 
-  commitlint:
-    name: Commitlint Check
-    runs-on: ubuntu-latest
-    steps:
-      # Needed to get the commitlint config
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Commit lint
-        uses: dafnik/commitlint@v1
+      - name: Test release tooling
+        run: vp run test:release
 
   changes:
     runs-on: ubuntu-latest
@@ -202,7 +191,7 @@ jobs:
 
   required:
     name: Required CI
-    needs: [oxfmt, oxlint, commitlint, changes, test, build-lib, playground]
+    needs: [oxfmt, oxlint, changes, test, build-lib, playground]
     if: always()
     permissions: {}
     runs-on: ubuntu-latest
@@ -220,7 +209,7 @@ jobs:
               process.exitCode = 1;
             }
           }
-          for (const name of ['oxfmt', 'oxlint', 'commitlint', 'changes', 'playground']) {
+          for (const name of ['oxfmt', 'oxlint', 'changes', 'playground']) {
             check(name, 'success');
           }
           const output = jobs.changes?.outputs?.libs;
