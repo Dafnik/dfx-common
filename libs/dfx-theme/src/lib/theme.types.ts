@@ -4,7 +4,6 @@ export type Theme = ResolvedTheme | 'system';
 
 export interface ThemeConfig {
   defaultTheme: Theme;
-  enableAutoInit: boolean;
   enableSystem: boolean;
 }
 

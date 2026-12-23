@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SystemThemeManager } from '../system-theme-manager';
 import { THEME_CONFIG, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from '../theme-config/theme-config';
 import { themeAttributeStrategy, themeClassStrategy, themeColorSchemeStrategy } from '../theme-strategies';
 import { Theme, ThemeConfig, ThemeStorageManager, ThemeStrategy } from '../theme.types';
@@ -12,7 +11,6 @@ import { ThemeService } from './theme-service';
 describe('ThemeService', () => {
   const baseConfig: ThemeConfig = {
     defaultTheme: 'system',
-    enableAutoInit: true,
     enableSystem: true,
   };
 
@@ -70,25 +68,8 @@ describe('ThemeService', () => {
     };
   };
 
-  it('should remove the exact same system listener instance on destroy', () => {
-    stubSystemTheme('light');
-
-    const addSpy = vi.spyOn(SystemThemeManager.prototype, 'addChangeListener');
-    const removeSpy = vi.spyOn(SystemThemeManager.prototype, 'removeChangeListener');
-
-    const service = setup('browser');
-    service.initialize();
-    TestBed.resetTestingModule();
-
-    expect(addSpy).toHaveBeenCalledTimes(1);
-    expect(removeSpy).toHaveBeenCalledTimes(1);
-    expect(removeSpy.mock.calls[0][0]).toBe(addSpy.mock.calls[0][0]);
-  });
-
   it('should use a non-system default theme on server', () => {
     const service = setup('server', { ...baseConfig, defaultTheme: 'dark' });
-
-    service.initialize();
 
     expect(service.resolvedTheme()).toBe('dark');
   });
@@ -96,7 +77,6 @@ describe('ThemeService', () => {
   it('should stop following the system theme only when destroyed', () => {
     const system = stubSystemTheme('light');
     const service = setup('browser');
-    service.initialize();
 
     system.change('dark');
     expect(service.resolvedTheme()).toBe('dark');
@@ -106,8 +86,29 @@ describe('ThemeService', () => {
     expect(service.resolvedTheme()).toBe('dark');
   });
 
-  it('should not expose a cleanup method', () => {
-    expect('cleanup' in setup('browser')).toBe(false);
+  it.each(['cleanup', 'initialize', 'initialized'])('should not expose %s', (member) => {
+    expect(member in setup('browser')).toBe(false);
+  });
+
+  it('should use light as the system theme when matchMedia is missing', () => {
+    vi.stubGlobal('matchMedia', undefined);
+
+    expect(setup('browser').resolvedTheme()).toBe('light');
+  });
+
+  it('should only apply the theme again when the resolved theme changes', () => {
+    stubSystemTheme('dark');
+    const strategy = vi.fn();
+    const service = setup('browser', baseConfig, { strategies: [strategy] });
+    TestBed.tick();
+
+    service.setTheme('dark');
+    TestBed.tick();
+    expect(strategy).toHaveBeenCalledExactlyOnceWith(document.documentElement, 'dark');
+
+    service.setTheme('light');
+    TestBed.tick();
+    expect(strategy).toHaveBeenCalledTimes(2);
   });
 
   describe('disabled system theme', () => {
@@ -118,17 +119,12 @@ describe('ThemeService', () => {
       const service = setup(platformId, withoutSystem);
 
       expect(service.theme()).toBe('light');
-
-      service.initialize();
-
-      expect(service.theme()).toBe('light');
       expect(service.isSystem()).toBe(false);
       expect(service.resolvedTheme()).toBe('light');
     });
 
     it('should change the visible theme on the first toggle', () => {
       const service = setup('browser', withoutSystem);
-      service.initialize();
 
       service.toggle();
 
@@ -137,14 +133,12 @@ describe('ThemeService', () => {
 
     it('should replace a stored system theme with the default theme', () => {
       const service = setup('browser', { ...withoutSystem, defaultTheme: 'dark' }, { storage: createStorage('system') });
-      service.initialize();
 
       expect(service.theme()).toBe('dark');
     });
 
     it('should replace a stored system theme with light when the default theme is unsupported too', () => {
       const service = setup('browser', withoutSystem, { storage: createStorage('system') });
-      service.initialize();
 
       expect(service.theme()).toBe('light');
     });
@@ -152,7 +146,6 @@ describe('ThemeService', () => {
 
   it('should replace an unknown theme from a custom storage manager with the default theme', () => {
     const service = setup('browser', { ...baseConfig, defaultTheme: 'dark' }, { storage: createStorage('blue') });
-    service.initialize();
 
     expect(service.theme()).toBe('dark');
   });
@@ -162,7 +155,6 @@ describe('ThemeService', () => {
       const storage = createStorage(storedTheme);
       const service = setup('browser', baseConfig, { storage });
 
-      service.initialize();
       TestBed.tick();
 
       expect(service.theme()).toBe(storedTheme ?? 'system');
@@ -172,7 +164,6 @@ describe('ThemeService', () => {
     it('should save a theme chosen with setTheme, even when it is the default', () => {
       const storage = createStorage();
       const service = setup('browser', { ...baseConfig, defaultTheme: 'dark' }, { storage });
-      service.initialize();
       TestBed.tick();
       storage.saveTheme.mockClear();
 
@@ -185,7 +176,6 @@ describe('ThemeService', () => {
     it('should save a theme chosen with toggle', () => {
       const storage = createStorage('light');
       const service = setup('browser', baseConfig, { storage });
-      service.initialize();
       TestBed.tick();
       storage.saveTheme.mockClear();
 
@@ -199,7 +189,6 @@ describe('ThemeService', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const storage = createStorage('light');
       const service = setup('browser', { ...baseConfig, enableSystem: false }, { storage });
-      service.initialize();
 
       service.setTheme('system');
       TestBed.tick();
@@ -211,7 +200,6 @@ describe('ThemeService', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const storage = createStorage('light');
       const service = setup('browser', baseConfig, { storage });
-      service.initialize();
       storage.saveTheme.mockImplementation(() => {
         throw new Error('storage is full');
       });
@@ -222,15 +210,29 @@ describe('ThemeService', () => {
       expect(warn).toHaveBeenCalledWith('Failed to save theme:', expect.any(Error));
     });
 
+    it.each(['setup', 'loadTheme'] as const)('should use the default theme when %s of a storage manager fails', (method) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const storage = createStorage('light');
+      storage[method].mockImplementation(() => {
+        throw new Error('access denied');
+      });
+
+      const service = setup('browser', { ...baseConfig, defaultTheme: 'dark' }, { storage });
+
+      expect(service.theme()).toBe('dark');
+      expect(warn).toHaveBeenCalledWith('Failed to load theme:', expect.any(Error));
+    });
+
     it('should never save on the server', () => {
       const storage = createStorage();
       const service = setup('server', baseConfig, { storage });
-      service.initialize();
 
       service.setTheme('dark');
       service.toggle();
       TestBed.tick();
 
+      expect(storage.setup).not.toHaveBeenCalled();
+      expect(storage.loadTheme).not.toHaveBeenCalled();
       expect(storage.saveTheme).not.toHaveBeenCalled();
     });
   });
@@ -252,7 +254,6 @@ describe('ThemeService', () => {
 
     const initialize = (strategies: ThemeStrategy[], defaultTheme: Theme) => {
       const service = setup('browser', { ...baseConfig, defaultTheme }, { strategies });
-      service.initialize();
       TestBed.tick();
       return service;
     };

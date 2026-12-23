@@ -1,41 +1,25 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, Injector, OnDestroy, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 
-import { SystemThemeManager } from '../system-theme-manager';
 import { THEME_CONFIG, THEME_STORAGE_KEY, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from '../theme-config';
 import { applyTheme, createScriptMarkerStrategy } from '../theme-dom';
-import { Theme } from '../theme.types';
-import type { ThemeServiceContract } from './theme-service.contract';
+import { ResolvedTheme, Theme } from '../theme.types';
 
 @Injectable({
   providedIn: 'root',
 })
-export class ThemeService implements ThemeServiceContract, OnDestroy {
-  private readonly platformId = inject(PLATFORM_ID);
-  private readonly injector = inject(Injector);
+export class ThemeService {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly config = inject(THEME_CONFIG);
   private readonly themeStrategies = inject(THEME_STRATEGIES);
-
   private readonly storageKey = inject(THEME_STORAGE_KEY);
   private readonly storageManager = inject(THEME_STORAGE_MANAGER, { optional: true });
 
   private readonly supportedThemes: Theme[] = this.config.enableSystem ? ['light', 'dark', 'system'] : ['light', 'dark'];
-  private readonly defaultTheme: Theme = this.isSupported(this.config.defaultTheme) ? this.config.defaultTheme : 'light';
 
-  // Managers
-  private readonly mediaManager = new SystemThemeManager();
-  private readonly systemThemeChangeListener = this.handleSystemThemeChange.bind(this);
+  private readonly themeSignal = signal(this.getInitialTheme());
+  private readonly systemThemeSignal = signal<ResolvedTheme>('light');
 
-  // Private state
-  private isInitialized = false;
-  private isDestroyed = false;
-  private lastAppliedTheme: 'light' | 'dark' | null = null;
-
-  // Signals
-  private readonly themeSignal = signal<Theme>(this.defaultTheme);
-  private readonly systemThemeSignal = signal<'light' | 'dark'>('light');
-
-  // Public readonly signals
   readonly theme = this.themeSignal.asReadonly();
   readonly systemTheme = this.systemThemeSignal.asReadonly();
   readonly resolvedTheme = computed(() => {
@@ -43,62 +27,38 @@ export class ThemeService implements ThemeServiceContract, OnDestroy {
     return theme === 'system' ? this.systemThemeSignal() : theme;
   });
 
-  // Getters
-  get initialized(): boolean {
-    return this.isInitialized;
-  }
-
-  // Public methods
-  initialize(): void {
-    if (this.isInitialized || this.isDestroyed) {
-      console.warn(this.isDestroyed ? 'ThemeService has been destroyed' : 'ThemeService is already initialized');
+  constructor() {
+    if (!this.isBrowser) {
       return;
     }
 
-    try {
-      if (isPlatformBrowser(this.platformId)) {
-        this.setupManagers();
-        this.loadInitialTheme();
-        this.setupEffects();
-      } else {
-        // SSR fallback - just set default values without DOM access
-        this.themeSignal.set(this.defaultTheme);
-        this.systemThemeSignal.set('light');
-      }
-
-      this.isInitialized = true;
-    } catch (error) {
-      console.error('Failed to initialize ThemeService:', error);
-      this.setFallbackThemes();
+    if (this.config.enableSystem) {
+      this.followSystemTheme();
     }
+
+    // The script markers come first, so that the configured strategies win
+    const strategies = [createScriptMarkerStrategy(document.documentElement), ...this.themeStrategies];
+    effect(() => applyTheme(this.resolvedTheme(), strategies));
   }
 
   setTheme(theme: Theme): void {
-    if (this.isDestroyed) {
-      console.warn('ThemeService has been destroyed');
-      return;
-    }
-
     if (!this.isSupported(theme)) {
       console.warn(`Theme "${theme}" is not supported. Available themes: ${this.supportedThemes.join(', ')}`);
       return;
     }
 
-    this.selectTheme(theme);
+    this.themeSignal.set(theme);
+
+    if (this.isBrowser) {
+      this.saveTheme(theme);
+    }
   }
 
   toggle(): void {
-    if (this.isDestroyed) {
-      console.warn('ThemeService has been destroyed');
-      return;
-    }
-
-    const currentIndex = this.supportedThemes.indexOf(this.themeSignal());
-    const nextIndex = (currentIndex + 1) % this.supportedThemes.length;
-    this.selectTheme(this.supportedThemes[nextIndex]);
+    const nextIndex = (this.supportedThemes.indexOf(this.themeSignal()) + 1) % this.supportedThemes.length;
+    this.setTheme(this.supportedThemes[nextIndex]);
   }
 
-  // Utility methods
   isDark(): boolean {
     return this.resolvedTheme() === 'dark';
   }
@@ -111,82 +71,46 @@ export class ThemeService implements ThemeServiceContract, OnDestroy {
     return this.themeSignal() === 'system';
   }
 
-  ngOnDestroy(): void {
-    this.isDestroyed = true;
-
-    try {
-      this.mediaManager.removeChangeListener(this.systemThemeChangeListener);
-      this.mediaManager.cleanup();
-    } catch (error) {
-      console.warn('Error during ThemeService cleanup:', error);
-    }
-  }
-
-  // Private methods
-  private isSupported(theme: Theme | null | undefined): theme is Theme {
+  private isSupported(theme: Theme | undefined): theme is Theme {
     return !!theme && this.supportedThemes.includes(theme);
   }
 
-  private selectTheme(theme: Theme): void {
-    this.themeSignal.set(theme);
+  private getInitialTheme(): Theme {
+    const storedTheme = this.isBrowser ? this.loadTheme() : undefined;
 
-    // The storage manager is only set up during initialization in the browser
-    if (!this.isInitialized || !isPlatformBrowser(this.platformId)) {
+    return [storedTheme, this.config.defaultTheme].find((theme) => this.isSupported(theme)) ?? 'light';
+  }
+
+  private followSystemTheme(): void {
+    // Test environments such as jsdom have no matchMedia
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+
+    if (!mediaQuery) {
       return;
     }
 
+    const updateSystemTheme = () => this.systemThemeSignal.set(mediaQuery.matches ? 'dark' : 'light');
+    updateSystemTheme();
+    mediaQuery.addEventListener('change', updateSystemTheme);
+    inject(DestroyRef).onDestroy(() => mediaQuery.removeEventListener('change', updateSystemTheme));
+  }
+
+  // Custom storage managers may throw, which must not break the app
+  private loadTheme(): Theme | undefined {
+    try {
+      this.storageManager?.setup();
+      return this.storageManager?.loadTheme(this.storageKey);
+    } catch (error) {
+      console.warn('Failed to load theme:', error);
+      return undefined;
+    }
+  }
+
+  private saveTheme(theme: Theme): void {
     try {
       this.storageManager?.saveTheme(this.storageKey, theme);
     } catch (error) {
       console.warn('Failed to save theme:', error);
     }
-  }
-
-  private setupManagers(): void {
-    this.storageManager?.setup();
-    this.mediaManager.setup(this.config);
-    this.mediaManager.addChangeListener(this.systemThemeChangeListener);
-  }
-
-  private loadInitialTheme(): void {
-    const storedTheme = this.storageManager?.loadTheme(this.storageKey);
-    this.themeSignal.set(this.isSupported(storedTheme) ? storedTheme : this.defaultTheme);
-
-    const systemTheme = this.mediaManager.updateSystemTheme();
-    this.systemThemeSignal.set(systemTheme);
-  }
-
-  private setFallbackThemes(): void {
-    this.themeSignal.set('light');
-    this.systemThemeSignal.set('light');
-    this.isInitialized = true;
-  }
-
-  private handleSystemThemeChange(): void {
-    if (!this.isDestroyed) {
-      const systemTheme = this.mediaManager.updateSystemTheme();
-      this.systemThemeSignal.set(systemTheme);
-    }
-  }
-
-  // Effects setup - only called in browser environment
-  private setupEffects(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    // The script markers come first, so that the configured strategies win
-    const strategies = [createScriptMarkerStrategy(document.documentElement), ...this.themeStrategies];
-
-    effect(
-      () => {
-        const resolvedTheme = this.resolvedTheme();
-        if (resolvedTheme !== this.lastAppliedTheme) {
-          applyTheme(resolvedTheme, strategies);
-          this.lastAppliedTheme = resolvedTheme;
-        }
-      },
-      { injector: this.injector },
-    );
   }
 }

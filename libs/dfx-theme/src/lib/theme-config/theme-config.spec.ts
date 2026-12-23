@@ -6,7 +6,6 @@ describe('Theme Config', () => {
   it('should have correct DEFAULT_THEME_CONFIG', () => {
     expect(DEFAULT_THEME_CONFIG).toEqual({
       defaultTheme: 'system',
-      enableAutoInit: true,
       enableSystem: true,
     });
   });

@@ -111,48 +111,6 @@ export class HeaderComponent {
 }
 ```
 
-### Use a Custom Theme Service
-
-Provide an injectable class that implements `ThemeServiceContract` to replace the built-in service. Consumers can continue to inject the existing `ThemeService` token.
-
-```typescript
-import { Injectable, signal } from '@angular/core';
-
-import { Theme, ThemeServiceContract, provideTheme, withThemeService } from 'dfx-theme';
-
-@Injectable()
-export class CustomThemeService implements ThemeServiceContract {
-  private readonly themeSignal = signal<Theme>('light');
-
-  readonly theme = this.themeSignal.asReadonly();
-  readonly systemTheme = signal<'light' | 'dark'>('light').asReadonly();
-  readonly resolvedTheme = signal<'light' | 'dark'>('light').asReadonly();
-  readonly initialized = false;
-
-  initialize(): void {}
-  setTheme(theme: Theme): void {
-    this.themeSignal.set(theme);
-  }
-  toggle(): void {}
-  isDark(): boolean {
-    return this.resolvedTheme() === 'dark';
-  }
-  isLight(): boolean {
-    return this.resolvedTheme() === 'light';
-  }
-  isSystem(): boolean {
-    return this.theme() === 'system';
-  }
-  ngOnDestroy(): void {
-    // Remove your listeners here
-  }
-}
-
-export const appConfig = {
-  providers: [provideTheme(withThemeService(CustomThemeService))],
-};
-```
-
 ### Add CSS for Theming
 
 ```css
@@ -242,7 +200,6 @@ The script sets a `light` or `dark` class, `data-theme` and `color-scheme` on `<
 ```typescript
 interface ThemeConfig {
   defaultTheme?: 'light' | 'dark' | 'system'; // Default: 'system'
-  enableAutoInit?: boolean; // Default: true
   enableSystem?: boolean; // Default: true
 }
 ```
@@ -415,7 +372,6 @@ provideTheme(
 - `theme()` - Readonly signal for current theme setting
 - `systemTheme()` - Readonly signal for system theme preference
 - `resolvedTheme()` - Computed signal for the actual applied theme
-- `initialized` - Boolean property indicating if service is initialized
 
 #### Methods
 
@@ -462,46 +418,5 @@ export class ExampleComponent {
 ## Lifecycle Management
 
 `ThemeService` lives as long as your application. It follows the operating system theme the whole time and removes its listener when the application is destroyed. You don't need to clean up anything yourself.
-
-## Advanced Usage
-
-### Manual Initialization
-
-```typescript
-import { ThemeService, provideTheme, withThemeConfig } from 'dfx-theme';
-
-provideTheme(
-  withThemeConfig({
-    enableAutoInit: false,
-  }),
-);
-
-// In your component
-export class AppComponent implements OnInit {
-  private themeService = inject(ThemeService);
-
-  ngOnInit() {
-    // Initialize when ready
-    this.themeService.initialize();
-  }
-}
-```
-
-### Conditional Initialization
-
-```typescript
-import { provideTheme, ThemeService, withThemeConfig } from 'dfx-theme';
-
-provideTheme(withThemeConfig({
-  enableAutoInit: false
-}));
-
-// Initialize based on conditions
-ngOnInit() {
-  if (this.shouldInitializeTheme()) {
-    this.themeService.initialize();
-  }
-}
-```
 
 By [Dafnik](https://dafnik.dev)

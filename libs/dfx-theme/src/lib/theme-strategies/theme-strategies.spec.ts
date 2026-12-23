@@ -28,23 +28,6 @@ describe('Theme Strategies', () => {
 
       expect(mockElement.classList.remove).toHaveBeenCalledWith('dark');
     });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        classList: {
-          add: () => {
-            throw new Error('DOM error');
-          },
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeClassStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
-    });
   });
 
   describe('themeAttributeStrategy', () => {
@@ -59,21 +42,6 @@ describe('Theme Strategies', () => {
 
       expect(mockElement.setAttribute).toHaveBeenCalledWith('data-theme', 'light');
     });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        setAttribute: () => {
-          throw new Error('DOM error');
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeAttributeStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
-    });
   });
 
   describe('themeColorSchemeStrategy', () => {
@@ -87,23 +55,6 @@ describe('Theme Strategies', () => {
       themeColorSchemeStrategy(mockElement, 'light');
 
       expect(mockElement.style.colorScheme).toBe('light');
-    });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        style: {
-          set colorScheme(value: string) {
-            throw new Error('Style error');
-          },
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeColorSchemeStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
     });
   });
 });

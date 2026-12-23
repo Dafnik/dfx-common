@@ -97,12 +97,14 @@ describe('flash prevention script', () => {
 
       TestBed.configureTestingModule({
         providers: [
-          provideTheme(...(scenario.useStorage ? [withThemeStorage()] : []), withThemeConfig({ ...scenario, enableAutoInit: false })),
+          provideTheme(
+            ...(scenario.useStorage ? [withThemeStorage()] : []),
+            withThemeConfig({ defaultTheme: scenario.defaultTheme, enableSystem: scenario.enableSystem }),
+          ),
           { provide: PLATFORM_ID, useValue: 'browser' },
         ],
       });
       const service = TestBed.inject(ThemeService);
-      service.initialize();
 
       expect({ ...scenario, theme: scriptTheme }).toEqual({ ...scenario, theme: service.resolvedTheme() });
     }

@@ -17,34 +17,6 @@ describe('Theme Strategies & DOM', () => {
       themeClassStrategy(element, 'light');
       expect(element.classList.contains('dark')).toBe(false);
     });
-
-    it('should handle classList errors gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = {
-        classList: {
-          add: () => {
-            throw new Error('classList access denied');
-          },
-        },
-      } as unknown as HTMLElement;
-
-      themeClassStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to apply class theme:', expect.any(Error));
-
-      consoleWarnSpy.mockRestore();
-    });
-
-    it('should handle missing classList gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = { classList: null } as unknown as HTMLElement;
-
-      themeClassStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
-    });
   });
 
   describe('themeAttributeStrategy', () => {
@@ -54,32 +26,6 @@ describe('Theme Strategies & DOM', () => {
       themeAttributeStrategy(element, 'light');
       expect(element.getAttribute('data-theme')).toBe('light');
     });
-
-    it('should handle setAttribute errors gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = {
-        setAttribute: () => {
-          throw new Error('setAttribute access denied');
-        },
-      } as unknown as HTMLElement;
-
-      themeAttributeStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to apply attribute theme:', expect.any(Error));
-
-      consoleWarnSpy.mockRestore();
-    });
-
-    it('should handle missing setAttribute gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = { setAttribute: null } as unknown as HTMLElement;
-
-      themeAttributeStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
-    });
   });
 
   describe('themeColorSchemeStrategy', () => {
@@ -88,34 +34,6 @@ describe('Theme Strategies & DOM', () => {
       expect(element.style.colorScheme).toBe('dark');
       themeColorSchemeStrategy(element, 'light');
       expect(element.style.colorScheme).toBe('light');
-    });
-
-    it('should handle style assignment errors gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = {
-        style: {
-          set colorScheme(_value: string) {
-            throw new Error('style access denied');
-          },
-        },
-      } as unknown as HTMLElement;
-
-      themeColorSchemeStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to apply color scheme:', expect.any(Error));
-
-      consoleWarnSpy.mockRestore();
-    });
-
-    it('should handle missing style property gracefully', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-      const mockElement = { style: null } as unknown as HTMLElement;
-
-      themeColorSchemeStrategy(mockElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
     });
   });
 

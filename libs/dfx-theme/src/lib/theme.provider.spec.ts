@@ -1,51 +1,54 @@
-import { Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeService } from './theme-service';
-import type { ThemeServiceContract } from './theme-service';
-import { provideTheme, withThemeService } from './theme.provider';
-import type { Theme } from './theme.types';
-
-@Injectable()
-class CustomThemeService implements ThemeServiceContract {
-  private readonly themeSignal = signal<Theme>('dark');
-
-  readonly theme = this.themeSignal.asReadonly();
-  readonly systemTheme = signal<'light' | 'dark'>('light').asReadonly();
-  readonly resolvedTheme = signal<'light' | 'dark'>('dark').asReadonly();
-  readonly initialized = false;
-
-  initialize = vi.fn();
-  setTheme = vi.fn((theme: Theme) => this.themeSignal.set(theme));
-  toggle = vi.fn();
-  isDark = vi.fn(() => true);
-  isLight = vi.fn(() => false);
-  isSystem = vi.fn(() => false);
-  ngOnDestroy = vi.fn();
-}
+import { provideTheme, withThemeConfig, withThemeStrategies } from './theme.provider';
 
 describe('provideTheme', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
   });
 
-  it('should provide a custom implementation under the ThemeService token', () => {
+  const start = (platformId: 'browser' | 'server') => {
+    const strategy = vi.fn();
     TestBed.configureTestingModule({
-      providers: [provideTheme(withThemeService(CustomThemeService))],
+      providers: [
+        provideTheme(withThemeConfig({ defaultTheme: 'dark' }), withThemeStrategies([strategy])),
+        { provide: PLATFORM_ID, useValue: platformId },
+      ],
     });
+    TestBed.tick();
 
-    expect(TestBed.inject(ThemeService)).toBeInstanceOf(CustomThemeService);
+    return strategy;
+  };
+
+  it('should apply the theme in the browser without injecting the service', () => {
+    expect(start('browser')).toHaveBeenCalledExactlyOnceWith(document.documentElement, 'dark');
   });
 
-  it('should initialize the custom service in the browser', async () => {
+  it('should not apply the theme on the server', () => {
+    const strategy = start('server');
+
+    expect(TestBed.inject(ThemeService).theme()).toBe('dark');
+    expect(strategy).not.toHaveBeenCalled();
+  });
+
+  it('should start a service that replaces the built-in one', () => {
+    const constructed = vi.fn();
+    class CustomThemeService {
+      constructor() {
+        constructed();
+      }
+    }
     TestBed.configureTestingModule({
-      providers: [provideTheme(withThemeService(CustomThemeService)), { provide: PLATFORM_ID, useValue: 'browser' }],
+      providers: [provideTheme(), { provide: ThemeService, useClass: CustomThemeService }],
     });
+    // Runs the app initializers
+    TestBed.inject(PLATFORM_ID);
 
-    await TestBed.compileComponents();
-
-    expect(TestBed.inject(ThemeService).initialize).toHaveBeenCalledOnce();
+    expect(constructed).toHaveBeenCalledOnce();
+    expect(TestBed.inject(ThemeService)).toBeInstanceOf(CustomThemeService);
   });
 });
