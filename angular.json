@@ -8,7 +8,7 @@
     "dfx-bootstrap-table": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-bootstrap-table/tsconfig.lib.json"
@@ -17,7 +17,15 @@
               "tsConfig": "libs/dfx-bootstrap-table/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-bootstrap-table"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -107,7 +115,7 @@
     "dfx-helper": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-helper/tsconfig.lib.json"
@@ -116,7 +124,19 @@
               "tsConfig": "libs/dfx-helper/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              {
+                "glob": "styles/**/*.scss",
+                "input": "libs/dfx-helper"
+              },
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-helper"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -133,7 +153,7 @@
     "dfx-opa": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-opa/tsconfig.lib.json"
@@ -142,7 +162,15 @@
               "tsConfig": "libs/dfx-opa/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-opa"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -247,7 +275,7 @@
     "dfx-openapi": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-openapi/tsconfig.lib.json"
@@ -256,7 +284,15 @@
               "tsConfig": "libs/dfx-openapi/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-openapi"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -273,7 +309,7 @@
     "dfx-qrcode": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-qrcode/tsconfig.lib.json"
@@ -282,7 +318,16 @@
               "tsConfig": "libs/dfx-qrcode/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "allowedNonPeerDependencies": ["dfts-qrcode"],
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-qrcode"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -363,7 +408,7 @@
     "dfx-theme": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-theme/tsconfig.lib.json"
@@ -372,7 +417,24 @@
               "tsConfig": "libs/dfx-theme/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "allowedNonPeerDependencies": ["@angular-devkit/core", "@angular-devkit/schematics"],
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-theme"
+              },
+              {
+                "glob": "schematics/**/*.json",
+                "input": "libs/dfx-theme"
+              },
+              {
+                "glob": "schematics/**/*.js",
+                "input": "libs/dfx-theme"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -458,7 +520,7 @@
     "dfx-transloco-markup": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/dfx-transloco-markup/tsconfig.lib.json"
@@ -467,7 +529,15 @@
               "tsConfig": "libs/dfx-transloco-markup/tsconfig.lib.prod.json"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              {
+                "glob": "*.md",
+                "input": "libs/dfx-transloco-markup"
+              }
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -547,7 +617,7 @@
     "playground-lib": {
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "development": {
               "tsConfig": "libs/playground-lib/tsconfig.lib.json"
