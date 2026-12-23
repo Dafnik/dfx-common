@@ -16,8 +16,8 @@ export class Helper {
   }
 }
 
-export type EventType = {
+export interface EventType {
   id: number;
   name: string;
   something_complicated: string;
-};
+}

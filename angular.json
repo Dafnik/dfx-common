@@ -19,13 +19,6 @@
           },
           "defaultConfiguration": "production"
         },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-bootstrap-table/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-bootstrap-table/**/*.ts", "libs/dfx-bootstrap-table/**/*.html"]
-          }
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -125,13 +118,6 @@
           },
           "defaultConfiguration": "production"
         },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-helper/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-helper/**/*.ts", "libs/dfx-helper/**/*.html"]
-          }
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -157,13 +143,6 @@
             }
           },
           "defaultConfiguration": "production"
-        },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-opa/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-opa/**/*.ts", "libs/dfx-opa/**/*.html"]
-          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -279,13 +258,6 @@
           },
           "defaultConfiguration": "production"
         },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-openapi/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-openapi/**/*.ts", "libs/dfx-openapi/**/*.html"]
-          }
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -311,13 +283,6 @@
             }
           },
           "defaultConfiguration": "production"
-        },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-qrcode/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-qrcode/**/*.ts", "libs/dfx-qrcode/**/*.html"]
-          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -408,13 +373,6 @@
             }
           },
           "defaultConfiguration": "production"
-        },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-theme/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-theme/**/*.ts", "libs/dfx-theme/**/*.html"]
-          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -510,13 +468,6 @@
             }
           },
           "defaultConfiguration": "production"
-        },
-        "lint": {
-          "builder": "@angular-eslint/builder:lint",
-          "options": {
-            "eslintConfig": "libs/dfx-transloco-markup/eslint.config.js",
-            "lintFilePatterns": ["libs/dfx-transloco-markup/**/*.ts", "libs/dfx-transloco-markup/**/*.html"]
-          }
         },
         "test": {
           "builder": "@angular/build:unit-test",

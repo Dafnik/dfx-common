@@ -12,7 +12,7 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 | ----------------------------- | ----------------------------------------------- |
 | Format all with Oxfmt         | `vp fmt`                                        |
 | Check formatting              | `vp fmt --check`                                |
-| Lint                          | `vp run lint`                                   |
+| Lint                          | `vp lint`                                       |
 | Test all                      | `vp run test`                                   |
 | Build all libraries and demos | `vp run build`                                  |
 | Build playground              | `vp run build:playground`                       |
@@ -20,6 +20,12 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 | Build                         | `vp exec ng build <LIBRARY>`                    |
 | Serve demo                    | `vp exec ng serve <DEMO>`                       |
 | Release                       | `node tools/release.js <prod\|beta> <VERSION?>` |
+
+## Linting
+
+Run `vp lint` (or `vp run lint`) from the root. Oxlint checks the libraries, demos, shared UI, playground scripts, and repository tooling.
+Angular template checks run through each component. After an HTML-only edit, lint the owning TypeScript file or run the full command as CI does.
+External template diagnostics point to `templateUrl` and include the HTML position. ESLint remains a peer for the template bridge.
 
 ## Subprojects
 

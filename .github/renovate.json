@@ -26,8 +26,8 @@
       "matchPackageNames": ["/^@types/i"]
     },
     {
-      "groupName": "eslint dependencies",
-      "matchPackageNames": ["eslint", "@typescript-eslint/{/,}**"]
+      "groupName": "lint dependencies",
+      "matchPackageNames": ["eslint", "oxlint", "oxlint-plugin-angular-template", "@angular-eslint/**", "@typescript-eslint/{/,}**"]
     },
     {
       "groupName": "typescript dependencies",
@@ -42,7 +42,16 @@
       "groupName": "angular monorepo"
     },
     {
-      "excludePackageNames": ["typescript", "tslib", "eslint", "/^@typescript-eslint\\//", "/^@types\\//"],
+      "excludePackageNames": [
+        "typescript",
+        "tslib",
+        "eslint",
+        "oxlint",
+        "oxlint-plugin-angular-template",
+        "@angular-eslint/**",
+        "/^@typescript-eslint\\//",
+        "/^@types\\//"
+      ],
       "groupName": "minor-updates",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
     },

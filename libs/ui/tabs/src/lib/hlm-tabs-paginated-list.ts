@@ -21,6 +21,7 @@ import { listVariants } from './hlm-tabs-list';
   host: {
     'data-slot': 'tabs-paginated-list',
   },
+  /* oxlint-disable @angular-eslint/template/interactive-supports-focus -- Key events bubble from focusable tabs. */
   template: `
     <button
       #previousPaginator
@@ -62,6 +63,7 @@ import { listVariants } from './hlm-tabs-list';
       <ng-icon name="lucideChevronRight" />
     </button>
   `,
+  /* oxlint-enable @angular-eslint/template/interactive-supports-focus */
 })
 export class HlmTabsPaginatedList extends BrnTabsPaginatedList {
   constructor() {
@@ -71,7 +73,7 @@ export class HlmTabsPaginatedList extends BrnTabsPaginatedList {
 
   public readonly items = contentChildren(BrnTabsTrigger, { descendants: false });
   /** Explicitly annotating type to avoid non-portable inferred type */
-  public readonly itemsChanges: Observable<ReadonlyArray<BrnPaginatedTabHeaderItem>> = toObservable(this.items);
+  public readonly itemsChanges: Observable<readonly BrnPaginatedTabHeaderItem[]> = toObservable(this.items);
 
   public readonly tabListContainer = viewChild.required<ElementRef<HTMLElement>>('tabListContainer');
   public readonly tabList = viewChild.required<ElementRef<HTMLElement>>('tabList');
@@ -79,7 +81,7 @@ export class HlmTabsPaginatedList extends BrnTabsPaginatedList {
   public readonly nextPaginator = viewChild.required<ElementRef<HTMLElement>>('nextPaginator');
   public readonly previousPaginator = viewChild.required<ElementRef<HTMLElement>>('previousPaginator');
 
-  public readonly tabListClass = input<ClassValue>('', { alias: 'tabListClass' });
+  public readonly tabListClass = input<ClassValue>('');
   protected readonly _tabListClass = computed(() => hlm(listVariants(), this.tabListClass()));
 
   public readonly paginationButtonClass = input<ClassValue>('');

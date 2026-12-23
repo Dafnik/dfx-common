@@ -31,7 +31,7 @@ jobs:
       - name: Oxfmt
         run: vp fmt --check
 
-  eslint:
+  oxlint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,8 +43,8 @@ jobs:
           run-install: |
             args: [--frozen-lockfile, --ignore-scripts]
 
-      - name: ESLint
-        run: vp run lint
+      - name: Oxlint
+        run: vp lint
 
   commitlint:
     name: Commitlint Check
