@@ -165,7 +165,50 @@ This library also supports the label and matrix serialization styles as well ([d
 
 ## Request
 
-The `get()` request shown needed the `params` object that groups [parameters by type](https://spec.openapis.org/oas/latest.html#parameter-object) (`path` or `query`).
+The `get()` request shown needed the `params` object that groups [parameters by type](https://spec.openapis.org/oas/latest.html#parameter-object) (`path`, `query` or `header`).
 If a required param is missing, or the wrong type, a type error will be thrown.
 
 The `post()` and `put()` request required a `body` object that provided all necessary requestBody data.
+
+### Headers
+
+Header parameters described by your schema are type-checked and sent via `params.header`.
+Any other header can be passed with `headers`, either as plain object or as `HttpHeaders`. If both contain the same header, `headers` wins.
+
+```typescript
+this.api.get('/files/{file_id}', {
+  params: {
+    header: { Accept: 'application/pdf' },
+    path: { file_id: '1234' },
+  },
+  headers: { 'X-Custom': 'value' },
+});
+```
+
+Cookie parameters are not sent, browsers do not allow setting them on a request.
+
+### File downloads
+
+Set `responseType` to `blob`, `arraybuffer` or `text` if the response is not JSON. The return type changes accordingly.
+
+```typescript
+// Observable<Blob>
+this.api.get('/files/{file_id}', {
+  params: { path: { file_id: '1234' } },
+  responseType: 'blob',
+});
+```
+
+`responseType` is not available on `createOpenAPIResource()`.
+
+### Angular request options
+
+`context`, `cache`, `credentials`, `integrity`, `keepalive`, `mode`, `priority`, `redirect`, `referrer`, `referrerPolicy`, `timeout`, `transferCache` and `withCredentials` are forwarded to Angular, for example to pass an [`HttpContext`](https://angular.dev/guide/http/interceptors#request-and-response-metadata) to your interceptors:
+
+```typescript
+this.api.get('/items', {
+  context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+});
+```
+
+Unsupported options, like `observe`, are a type error on `createOpenAPIHttpClient()`.
