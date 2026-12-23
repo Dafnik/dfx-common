@@ -1,6 +1,6 @@
 {
   "name": "dfx-opa",
-  "version": "22.0.0",
+  "version": "22.0.1",
   "description": "Angular services, directives and guards for frontend authorization based on @open-policy-agent/opa.",
   "private": false,
   "license": "MIT",

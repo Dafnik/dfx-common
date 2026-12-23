@@ -1,5 +1,11 @@
 # Changelog
 
+## 22.0.1
+
+### Patch Changes
+
+- Remove the unused `tslib` dependency
+
 ## dfx-opa-22.0.0 - 2026-06-10
 
 * Angular 22 update
