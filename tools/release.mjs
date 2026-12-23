@@ -166,9 +166,10 @@ async function release(beta, override, dryRun) {
 
   const changelogPath = `libs/${name}/CHANGELOG.md`;
   const [title, ...history] = read(changelogPath).split('\n');
+  const date = new Date().toISOString().slice(0, 10);
   const writes = {
     [`libs/${name}/package.json`]: `${JSON.stringify({ ...pkg, version }, null, 2)}\n`,
-    [changelogPath]: [title, '', `## ${version}`, '', notes, ...history].join('\n'),
+    [changelogPath]: [title, '', `## ${version} - ${date}`, '', notes, ...history].join('\n'),
   };
   const removals = pending.map(({ path }) => path);
   if (beta) writes[statePath] = `${JSON.stringify({ base: state?.base ?? pkg.version, version, changes }, null, 2)}\n`;

@@ -21,8 +21,9 @@ function notesFor(name, version) {
   const matches = read(path)
     .split(/^## /m)
     .slice(1)
-    .filter((section) => section.startsWith(`${version}\n`));
-  const notes = matches[0]?.slice(version.length).trim();
+    .map((section) => /^(\S+)(?: - \d{4}-\d{2}-\d{2})?\n([^]*)$/.exec(section))
+    .filter((match) => match?.[1] === version);
+  const notes = matches[0]?.[2].trim();
   if (matches.length !== 1 || !notes) throw new Error(`${path} must have exactly one non-empty section for ${version}`);
   return notes;
 }
