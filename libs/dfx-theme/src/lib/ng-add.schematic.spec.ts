@@ -47,6 +47,35 @@ describe('dfx-theme ng-add schematic', () => {
     );
   });
 
+  describe('without a project', () => {
+    it.each(['projects/admin', 'projects/admin/src/app'])('uses the application that contains %s', async (workingDirectory) => {
+      const tree = await runNgAdd({ workingDirectory }, createWorkspaceTree(['app', 'admin', 'admin-old']));
+
+      expect(tree.readText('/projects/admin/src/app/app.config.ts')).toContain('provideTheme()');
+      expect(tree.readText('/projects/admin-old/src/app/app.config.ts')).not.toContain('provideTheme()');
+      expect(tree.readText('/src/app/app.config.ts')).not.toContain('provideTheme()');
+    });
+
+    it.each([undefined, 'projects/lib', 'docs'])('uses the only application in %s', async (workingDirectory) => {
+      const tree = await runNgAdd({ workingDirectory }, createWorkspaceTreeWithLibrary(['admin']));
+
+      expect(tree.readText('/projects/admin/src/app/app.config.ts')).toContain('provideTheme()');
+    });
+
+    it.each([undefined, 'projects/lib', 'docs'])('requires a project for multiple applications in %s', async (workingDirectory) => {
+      await expect(runNgAdd({ workingDirectory }, createWorkspaceTreeWithLibrary(['app', 'admin']))).rejects.toThrow(
+        'Multiple application projects found (app, admin). Run ng add dfx-theme --project <name>.',
+      );
+    });
+
+    it('prefers the requested project over the current folder', async () => {
+      const tree = await runNgAdd({ project: 'app', workingDirectory: 'projects/admin' }, createWorkspaceTree(['app', 'admin']));
+
+      expect(tree.readText('/src/app/app.config.ts')).toContain('provideTheme()');
+      expect(tree.readText('/projects/admin/src/app/app.config.ts')).not.toContain('provideTheme()');
+    });
+  });
+
   it('does not duplicate the flash prevention script when run again', async () => {
     const tree = await runNgAdd({}, createWorkspaceTree());
     const updatedTree = await runNgAdd({}, tree);
@@ -446,6 +475,15 @@ export const appConfig: ApplicationConfig = {
 };
 `,
   );
+
+  return tree;
+}
+
+function createWorkspaceTreeWithLibrary(applicationNames: string[]): Tree {
+  const tree = createWorkspaceTree(applicationNames);
+  const angularJson = JSON.parse(tree.readText('/angular.json'));
+  angularJson.projects.lib = { projectType: 'library', root: 'projects/lib' };
+  tree.overwrite('/angular.json', JSON.stringify(angularJson));
 
   return tree;
 }

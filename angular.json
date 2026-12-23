@@ -332,7 +332,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": "libs/dfx-qrcode/vitest.config.ts",
+            "runnerConfig": "libs/dfx-qrcode/vitest.config.mts",
             "tsConfig": "libs/dfx-qrcode/tsconfig.spec.json"
           }
         }
@@ -439,7 +439,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": "libs/dfx-theme/vitest.config.ts",
+            "runnerConfig": "libs/dfx-theme/vitest.config.mts",
             "tsConfig": "libs/dfx-theme/tsconfig.spec.json"
           }
         }

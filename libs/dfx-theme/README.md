@@ -58,7 +58,7 @@ You can run `ng add` again later, for example to enable storage or after you upd
 
 If `provideTheme()` is in another file and the inline script is not in your `index.html` yet, `ng add` cannot know that the app is already set up. It then adds a second `provideTheme()` to your app config, which you have to remove.
 
-For workspaces with multiple applications, pass the target project:
+For workspaces with multiple applications, run `ng add` in the folder of the application or pass the target project. An application in the workspace root always needs `--project`:
 
 ```bash
 ng add dfx-theme --project my-app --storage

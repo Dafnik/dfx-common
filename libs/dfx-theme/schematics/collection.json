@@ -3,7 +3,7 @@
   "schematics": {
     "ng-add": {
       "description": "Add dfx-theme to an Angular application.",
-      "factory": "./ng-add/index.cjs#ngAdd",
+      "factory": "./ng-add/index.js#ngAdd",
       "schema": "./ng-add/schema.json"
     }
   }

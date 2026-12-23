@@ -10,6 +10,8 @@ interface NgAddOptions {
   project?: string;
   storage?: boolean;
   storageKey?: string;
+  /** The current folder relative to the workspace root, set by the Angular CLI. `undefined` in the workspace root. */
+  workingDirectory?: string;
 }
 
 const DEFAULT_STORAGE_KEY = 'theme';
@@ -51,7 +53,7 @@ interface FlashPreventionSettings {
 export function ngAdd(options: NgAddOptions = {}): Rule {
   return async (tree) => {
     const workspace = await readWorkspace(tree);
-    const projectName = resolveProjectName(workspace, options.project);
+    const projectName = resolveProjectName(workspace, options.project, options.workingDirectory);
     const project = getProject(workspace, projectName);
 
     const storageRequested = options.storage === true || options.storageKey !== undefined;
@@ -231,7 +233,7 @@ async function readWorkspace(tree: Tree): Promise<WorkspaceDefinition> {
   return (await workspaces.readWorkspace('/angular.json', host)).workspace;
 }
 
-function resolveProjectName(workspace: WorkspaceDefinition, requestedProject?: string): string {
+function resolveProjectName(workspace: WorkspaceDefinition, requestedProject?: string, workingDirectory?: string): string {
   if (requestedProject) {
     const project = getProject(workspace, requestedProject);
 
@@ -240,6 +242,12 @@ function resolveProjectName(workspace: WorkspaceDefinition, requestedProject?: s
     }
 
     return requestedProject;
+  }
+
+  const currentProject = workingDirectory && findProjectByDirectory(workspace, workingDirectory);
+
+  if (currentProject && isApplicationProject(getProject(workspace, currentProject))) {
+    return currentProject;
   }
 
   const applicationProjectNames = [...workspace.projects]
@@ -257,6 +265,14 @@ function resolveProjectName(workspace: WorkspaceDefinition, requestedProject?: s
   throw new SchematicsException(
     `Multiple application projects found (${applicationProjectNames.join(', ')}). Run ng add dfx-theme --project <name>.`,
   );
+}
+
+/** Finds the innermost project that contains the directory. Ignores projects in the workspace root, because they contain every directory. */
+function findProjectByDirectory(workspace: WorkspaceDefinition, directory: string): string | undefined {
+  return [...workspace.projects]
+    .map(([name, project]) => ({ name, root: joinTreePath(project.root).replace(/\/$/, '') }))
+    .filter(({ root }) => root && `${directory}/`.startsWith(`${root}/`))
+    .sort((a, b) => b.root.length - a.root.length)[0]?.name;
 }
 
 function getProject(workspace: WorkspaceDefinition, projectName: string): ProjectDefinition {
@@ -614,7 +630,7 @@ ${indentation}</script>`;
 
 function readFlashPreventionAsset(): string {
   const assetPaths = [
-    join(__dirname, 'files', 'fouc-prevention.js'),
+    join(import.meta.dirname, 'files', 'fouc-prevention.js'),
     join(process.cwd(), 'libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js'),
   ];
 
