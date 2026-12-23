@@ -117,32 +117,6 @@ export const appConfig: ApplicationConfig = {
       expect(indexHtml.match(/dfx-theme Flash Prevention/g)).toHaveLength(1);
     });
 
-    it('updates the script of an older version and leaves other scripts alone', async () => {
-      const initialTree = createWorkspaceTree();
-      const otherScript = `<script>localStorage.getItem('theme')</script>`;
-      initialTree.overwrite(
-        '/src/index.html',
-        `<head>${otherScript}<!-- dfx-theme Flash Prevention --><script>const t=localStorage.getItem('theme')||'system'</script>${otherScript}</head>`,
-      );
-
-      const tree = await runNgAdd({ storageKey: 'app-theme' }, initialTree);
-
-      expect(tree.readText('/src/index.html')).toBe(
-        `<head>${otherScript}<!-- dfx-theme Flash Prevention --><script>const t=localStorage.getItem("app-theme")||'system'</script>${otherScript}</head>`,
-      );
-    });
-
-    it('warns when the key in the existing script cannot be updated', async () => {
-      const initialTree = createWorkspaceTree();
-      const indexHtml = '<head><!-- dfx-theme Flash Prevention --><script>localStorage.getItem(KEY)</script></head>';
-      initialTree.overwrite('/src/index.html', indexHtml);
-
-      const warnings = await collectWarnings(() => runNgAdd({ storageKey: 'app-theme' }, initialTree));
-
-      expect(initialTree.readText('/src/index.html')).toBe(indexHtml);
-      expect(warnings).toEqual([expect.stringContaining('"app-theme"')]);
-    });
-
     it.each([
       [
         'one line',
@@ -224,6 +198,104 @@ export const appConfig: ApplicationConfig = {
     });
   });
 
+  describe('replacing an existing script', () => {
+    const oldScript = `const t=localStorage.getItem('app-theme')||'system'`;
+    const createTreeWithScript = (provider: string, script: string, openingTag = '<script>') => {
+      const tree = createTreeWithProvider(provider);
+      tree.overwrite('/src/index.html', `<head>\n  <!-- dfx-theme Flash Prevention -->\n  ${openingTag}${script}</script>\n</head>`);
+
+      return tree;
+    };
+
+    it('replaces the script of an older version and leaves everything else alone', async () => {
+      const otherScript = `<!-- Other --><script>localStorage.getItem('theme')</script>`;
+      const initialTree = createTreeWithProvider('provideTheme()');
+      initialTree.overwrite(
+        '/src/index.html',
+        `<head>${otherScript}<!-- dfx-theme Flash Prevention --><script>${oldScript}</script>${otherScript}</head>`,
+      );
+
+      const indexHtml = (await runNgAdd({}, initialTree)).readText('/src/index.html');
+
+      expect(indexHtml.startsWith(`<head>${otherScript}<!-- dfx-theme Flash Prevention`)).toBe(true);
+      expect(indexHtml.endsWith(`</script>${otherScript}</head>`)).toBe(true);
+      expect(indexHtml).not.toContain(oldScript);
+      expect(indexHtml.match(/dfx-theme Flash Prevention/g)).toHaveLength(1);
+      expect(indexHtml).toContain('const useStorage = false;');
+    });
+
+    it('uses the values of the provider', async () => {
+      const provider = "provideTheme(withThemeConfig({ defaultTheme: 'dark', enableSystem: false }), withThemeStorage())";
+      const tree = await runNgAdd({}, createTreeWithScript(provider, oldScript));
+      const indexHtml = tree.readText('/src/index.html');
+
+      expect(tree.readText('/src/app/app.config.ts')).toContain(`[${provider}, existingProvider]`);
+      expect(indexHtml).toContain("const defaultTheme = 'dark';");
+      expect(indexHtml).toContain('const enableSystem = false;');
+      expect(indexHtml).toContain('const useStorage = true;');
+      expect(indexHtml).toContain('localStorage.getItem("theme")');
+    });
+
+    it('keeps the indentation and the attributes of the script', async () => {
+      const tree = await runNgAdd({}, createTreeWithScript('provideTheme()', oldScript, '<script nonce="abc">'));
+
+      expect(tree.readText('/src/index.html')).toMatch(
+        /^<head>\n {2}<!-- dfx-theme Flash Prevention.*-->\n {2}<script nonce="abc">\n {4}\(function[\s\S]*\n {4}\}\)\(\);\n {2}<\/script>\n<\/head>$/,
+      );
+    });
+
+    it('keeps the values of the script that cannot be read from the provider', async () => {
+      const provider = 'provideTheme(withThemeConfig(config), withThemeStorage({ key: STORAGE_KEY }))';
+      const script = `const defaultTheme = 'dark'; const enableSystem = false; const useStorage = false; localStorage.getItem('it\\'s $&')`;
+      const initialTree = createTreeWithScript(provider, script);
+
+      const warnings = await collectWarnings(() => runNgAdd({}, initialTree));
+      const indexHtml = initialTree.readText('/src/index.html');
+
+      expect(indexHtml).toContain("const defaultTheme = 'dark';");
+      expect(indexHtml).toContain('const enableSystem = false;');
+      expect(indexHtml).toContain('const useStorage = true;');
+      expect(indexHtml).toContain("localStorage.getItem('it\\'s $&')");
+      expect(warnings).toEqual([expect.stringContaining('withThemeConfig()'), expect.stringContaining('Could not read the storage key')]);
+    });
+
+    it.each(['provideTheme(...features)', 'provideTheme(withThemeStrategies([]), storageFeature)'])(
+      'keeps the values of the script for unknown features in %s',
+      async (provider) => {
+        const initialTree = createTreeWithScript(provider, oldScript);
+
+        const warnings = await collectWarnings(() => runNgAdd({}, initialTree));
+
+        expect(initialTree.readText('/src/index.html')).toContain('const useStorage = true;');
+        expect(initialTree.readText('/src/index.html')).toContain("localStorage.getItem('app-theme')");
+        expect(warnings).toEqual([expect.stringContaining('withThemeConfig()'), expect.stringContaining('withThemeStorage()')]);
+      },
+    );
+
+    it.each([{}, { storage: true }])('keeps the values of the script when the provider is in another file (%o)', async (options) => {
+      const initialTree = createTreeWithScript('...SHARED_PROVIDERS', oldScript);
+      const appConfig = initialTree.readText('/src/app/app.config.ts');
+
+      const warnings = await collectWarnings(() => runNgAdd(options, initialTree));
+
+      expect(initialTree.readText('/src/app/app.config.ts')).toBe(appConfig);
+      expect(initialTree.readText('/src/index.html')).toContain('const useStorage = true;');
+      expect(initialTree.readText('/src/index.html')).toContain("localStorage.getItem('app-theme')");
+      expect(warnings[0]).toContain('Could not find provideTheme()');
+    });
+
+    it('warns when no script follows the comment', async () => {
+      const indexHtml = '<head><!-- dfx-theme Flash Prevention --><meta /><!-- Other --><script>other()</script></head>';
+      const initialTree = createTreeWithProvider('provideTheme()');
+      initialTree.overwrite('/src/index.html', indexHtml);
+
+      const warnings = await collectWarnings(() => runNgAdd({}, initialTree));
+
+      expect(initialTree.readText('/src/index.html')).toBe(indexHtml);
+      expect(warnings).toEqual([expect.stringContaining('Could not update the flash prevention script')]);
+    });
+  });
+
   describe('storage that is already configured', () => {
     const createTreeWithManualStorage = async (storageCall: string) => {
       const tree = await runNgAdd({}, createWorkspaceTree());
@@ -233,39 +305,11 @@ export const appConfig: ApplicationConfig = {
       return tree;
     };
 
-    it.each([{ storage: true }, { storageKey: 'other' }])('matches an outdated script to the provider (%o)', async (options) => {
+    it.each([{ storage: true }, { storageKey: 'other' }, {}])('matches an outdated script to the provider (%o)', async (options) => {
       const tree = await runNgAdd(options, await createTreeWithManualStorage("withThemeStorage({ key: 'app-theme' })"));
 
       expect(tree.readText('/src/index.html')).toContain('const useStorage = true;');
       expect(tree.readText('/src/index.html')).toContain('localStorage.getItem("app-theme")');
-    });
-
-    it('leaves the script alone when storage is not requested', async () => {
-      const initialTree = await createTreeWithManualStorage('withThemeStorage()');
-      const indexHtml = initialTree.readText('/src/index.html');
-
-      expect((await runNgAdd({}, initialTree)).readText('/src/index.html')).toBe(indexHtml);
-    });
-
-    it('keeps the key of the script and warns when the configured key cannot be read', async () => {
-      const initialTree = await createTreeWithManualStorage('withThemeStorage({ key: STORAGE_KEY })');
-      initialTree.overwrite('/src/index.html', initialTree.readText('/src/index.html').replace('"theme"', '"app-theme"'));
-
-      const warnings = await collectWarnings(() => runNgAdd({ storage: true }, initialTree));
-
-      expect(initialTree.readText('/src/index.html')).toContain('const useStorage = true;');
-      expect(initialTree.readText('/src/index.html')).toContain('localStorage.getItem("app-theme")');
-      expect(warnings).toEqual([expect.stringContaining('Could not read the storage key')]);
-    });
-
-    it('does not rewrite a matching key in single quotes', async () => {
-      const initialTree = await createTreeWithManualStorage('withThemeStorage()');
-      initialTree.overwrite('/src/index.html', initialTree.readText('/src/index.html').replace('"theme"', "'theme'"));
-
-      const tree = await runNgAdd({ storage: true }, initialTree);
-
-      expect(tree.readText('/src/index.html')).toContain("localStorage.getItem('theme')");
-      expect(tree.readText('/src/index.html')).toContain('const useStorage = true;');
     });
 
     it.each([{ storage: true }, { storageKey: 'other' }, {}])('leaves provider and script unchanged (%o)', async (options) => {

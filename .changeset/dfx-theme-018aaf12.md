@@ -2,4 +2,6 @@
 dfx-theme: patch
 ---
 
-Fix `ng add dfx-theme --storage` and `--storage-key` for apps that already use `provideTheme()`. Storage is added to the existing call, and the inline script is updated to match the storage settings.
+Fix `ng add dfx-theme --storage` and `--storage-key` for apps that already use `provideTheme()`. Storage is added to the existing call.
+
+`ng add dfx-theme` now also replaces an existing inline flash prevention script with the current version and the values from `provideTheme()`. Run it again after an update to get the latest script. Your own changes to the script are lost, except for attributes of the `<script>` tag.

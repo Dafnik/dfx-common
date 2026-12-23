@@ -51,7 +51,10 @@ To use a custom localStorage key:
 ng add dfx-theme --storage-key app-theme
 ```
 
-You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the inline script. Storage that is already configured in `provideTheme()` stays unchanged, and the inline script is updated to match it.
+You can run `ng add` again later, for example to enable storage or after you updated `dfx-theme` or changed `provideTheme()`:
+
+- The inline script is replaced with the current version and the values from `provideTheme()`. Your own changes to the script are lost, but attributes of the `<script>` tag, like `nonce`, are kept. If a value cannot be read from `provideTheme()`, the script keeps its value and `ng add` prints a warning. This also applies if `provideTheme()` is not in your app config but in another file.
+- With `--storage` or `--storage-key`, `withThemeStorage()` is added to your existing `provideTheme()` call. Storage that is already configured stays unchanged.
 
 For workspaces with multiple applications, pass the target project:
 
@@ -187,7 +190,7 @@ body {
 
 ### How to Prevent Theme Flash (FOUC) with an Inline Script
 
-`ng add` inserts this script for you. If you installed manually, add this **inline** script to your `index.html` `<head>`:
+`ng add` inserts this script for you, and replaces it when you run `ng add` again. If you installed manually, add this **inline** script to your `index.html` `<head>`:
 
 ```html
 <!-- dfx-theme Flash Prevention - Prevents FOUC in all browsers -->
@@ -225,7 +228,7 @@ body {
 </script>
 ```
 
-The script runs before Angular and cannot read your configuration. Keep these values in sync with `provideTheme()`:
+The script runs before Angular and cannot read your configuration. Keep these values in sync with `provideTheme()`, by hand or by running `ng add dfx-theme` again:
 
 - `defaultTheme` and `enableSystem`: the values you pass to `withThemeConfig()`
 - `useStorage`: `true` if you use `withThemeStorage()`, otherwise `false`
