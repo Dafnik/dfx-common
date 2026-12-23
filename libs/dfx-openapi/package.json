@@ -45,7 +45,7 @@
     "@angular/common": "22",
     "@angular/core": "22",
     "rxjs": "7",
-    "openapi-typescript-helpers": ">=0.0.15"
+    "openapi-typescript-helpers": ">=0.1.0"
   },
   "publishConfig": {
     "access": "public",
