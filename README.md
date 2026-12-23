@@ -10,8 +10,8 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 
 | Description                   | Command                                         |
 | ----------------------------- | ----------------------------------------------- |
-| Prettify all                  | `vp run format`                                 |
-| Check formatting              | `vp run format:check`                           |
+| Format all with Oxfmt         | `vp fmt`                                        |
+| Check formatting              | `vp fmt --check`                                |
 | Lint                          | `vp run lint`                                   |
 | Test all                      | `vp run test`                                   |
 | Build all libraries and demos | `vp run build`                                  |

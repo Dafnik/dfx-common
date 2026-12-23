@@ -5,11 +5,7 @@ type Props = {
   interval?: number;
 };
 
-const {
-  selector = '[data-loop-card]',
-  activeClass = 'is-active',
-  interval = 2200,
-} = Astro.props as Props;
+const { selector = '[data-loop-card]', activeClass = 'is-active', interval = 2200 } = Astro.props as Props;
 ---
 
 <script define:vars={{ selector, activeClass, interval }}>

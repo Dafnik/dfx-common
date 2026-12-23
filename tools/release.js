@@ -340,8 +340,8 @@ function generateChangelog(pkg, tagName, isProd) {
     cliffArgs.push('--count-tags', 'beta');
   }
 
+  // Keep historical entries byte-identical for the release notes diff.
   exec(cliffArgs.join(' '));
-  exec(`vp exec prettier --write ${changelogPath}`);
 
   return changelogPath;
 }

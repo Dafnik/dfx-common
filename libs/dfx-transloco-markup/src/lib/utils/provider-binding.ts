@@ -98,7 +98,8 @@ export function useExisting<T>(providerToken: ProviderToken<T>): UnboundExisting
  *                        specified dependencies (`ProviderToken`s)
  * @param dependencies    List of `token`s to be resolved by the injector. These values are then used as arguments for the factory function.
  */
-export function useFactory<F extends (...args: any) => any>( // eslint-disable-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function useFactory<F extends (...args: any) => any>(
   factoryFunction: F,
   ...dependencies: InjectionDependencies<F>
 ): UnboundFactoryProvider<ReturnType<F>> {

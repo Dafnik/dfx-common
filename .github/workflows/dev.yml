@@ -16,7 +16,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  prettier:
+  oxfmt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,8 +28,8 @@ jobs:
           run-install: |
             args: [--frozen-lockfile, --ignore-scripts]
 
-      - name: Style check
-        run: vp run format:check
+      - name: Oxfmt
+        run: vp fmt --check
 
   eslint:
     runs-on: ubuntu-latest
@@ -79,36 +79,43 @@ jobs:
               - 'libs/dfx-helper/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-qrcode:
               - 'libs/dfx-qrcode/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-bootstrap-table:
               - 'libs/dfx-bootstrap-table/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-openapi:
               - 'libs/dfx-openapi/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-transloco-markup:
               - 'libs/dfx-transloco-markup/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-theme:
               - 'libs/dfx-theme/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
             dfx-opa:
               - 'libs/dfx-opa/**'
               - '{package,tsconfig}.json'
               - 'pnpm-lock.yaml'
+              - 'vite.config.ts'
               - '.github/**'
 
   test:
