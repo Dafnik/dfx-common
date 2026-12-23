@@ -1,5 +1,5 @@
-import type { OxlintOverride } from 'oxlint';
 import { defineConfig } from 'vite-plus';
+import type { OxlintOverride } from 'vite-plus/lint';
 
 export default defineConfig({
   lint: {

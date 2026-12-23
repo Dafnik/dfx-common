@@ -6,11 +6,17 @@ allowBuilds:
   msgpackr-extract: false
   nx: false
   sharp: true
+# Keep the Angular test runner and coverage provider aligned with Vite+.
+catalog:
+  '@vitest/coverage-v8': 5.1.2
+  vitest: 5.1.2
 ignoredBuiltDependencies:
   - '@parcel/watcher'
   - lmdb
   - msgpackr-extract
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  'vitest@*': 'catalog:'
 packages:
   - 'apps/playground'
