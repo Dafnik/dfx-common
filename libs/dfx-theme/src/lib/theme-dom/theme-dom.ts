@@ -1,3 +1,4 @@
+import { themeAttributeStrategy, themeClassStrategy, themeColorSchemeStrategy } from '../theme-strategies';
 import { ResolvedTheme, ThemeStrategy } from '../theme.types';
 
 export function applyTheme(theme: ResolvedTheme, strategies: ThemeStrategy[]): void {
@@ -30,14 +31,14 @@ export function createScriptMarkerStrategy(element: HTMLElement): ThemeStrategy 
       target.classList.toggle('light', theme === 'light');
     }
     if (syncDarkClass) {
-      target.classList.toggle('dark', theme === 'dark');
+      themeClassStrategy(target, theme);
     }
     // The app may have switched to a custom name in the meantime.
     if (syncAttribute && isResolvedTheme(target.getAttribute('data-theme'))) {
-      target.setAttribute('data-theme', theme);
+      themeAttributeStrategy(target, theme);
     }
     if (syncColorScheme) {
-      target.style.colorScheme = theme;
+      themeColorSchemeStrategy(target, theme);
     }
   };
 }
