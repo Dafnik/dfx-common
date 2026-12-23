@@ -7,8 +7,6 @@ export default defineConfig({
     ignorePatterns: [
       // Spartan manages the Helm components.
       'libs/ui/**',
-      // Minified inline script shipped by ng add.
-      'libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js',
     ],
     extends: [angularTemplate as OxlintConfig],
     jsPlugins: [{ name: '@angular-eslint', specifier: '@angular-eslint/eslint-plugin' }],

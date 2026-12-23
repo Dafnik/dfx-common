@@ -4,87 +4,107 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideMoon, lucideSun, lucideSunMoon } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
-import { ThemeService } from 'dfx-theme';
+import { Theme, ThemeService } from 'dfx-theme';
 import { GithubButton, Layout, NpmButton, PackageManagerInstall, ThemeSwitch } from 'playground-lib';
+
+import { Scene } from './scene';
 
 @Component({
   template: `
-    <playground-layout project="dfx-theme">
+    <app-scene />
+
+    <playground-layout project="dfx-theme" size="lg">
       <nav>
         <playground-theme-switch />
         <playground-github-button />
         <playground-npm-button />
       </nav>
 
-      <section class="mb-8" hlmCard>
-        <div class="text-center" hlmCardContent>
-          <h3 class="mb-6 text-xl font-semibold">Try Theme Switching</h3>
+      <section class="hero">
+        <h2 class="max-w-md text-4xl leading-[1.05] font-bold text-balance sm:text-5xl">Light, dark and system themes for Angular</h2>
 
-          <div class="space-y-6">
-            <button (click)="toggleTheme()" hlmBtn size="lg" aria-label="Toggle between light and dark theme">Toggle Theme</button>
+        <div class="bg-background mt-7 inline-flex gap-1 rounded-xl p-1" role="group" aria-label="Theme">
+          @for (option of options; track option.theme) {
+            <button
+              class="h-11 rounded-lg px-3 text-base sm:px-4"
+              [variant]="theme() === option.theme ? 'default' : 'ghost'"
+              [attr.aria-pressed]="theme() === option.theme"
+              (click)="themeService.setTheme(option.theme)"
+              hlmBtn
+              type="button">
+              <ng-icon [name]="option.icon" />
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </section>
 
-            <div class="flex flex-wrap justify-center gap-3" role="group" aria-label="Theme selection buttons">
-              <button (click)="setTheme('light')" hlmBtn variant="secondary" aria-label="Switch to light theme">
-                <ng-icon name="lucideSun" />
-                Light
-              </button>
-              <button (click)="setTheme('dark')" hlmBtn variant="secondary" aria-label="Switch to dark theme">
-                <ng-icon name="lucideMoon" />
-                Dark
-              </button>
-              <button (click)="setTheme('system')" hlmBtn variant="secondary" aria-label="Use system theme preference">
-                <ng-icon name="lucideSunMoon" />
-                System
-              </button>
-            </div>
-          </div>
+      <section class="mb-6 py-2" hlmCard>
+        <div class="px-2" hlmCardContent>
+          <dl class="divide-border grid grid-cols-1 px-4 pt-1 pb-3 sm:grid-cols-3 sm:divide-x sm:px-0 sm:pt-2 sm:pb-4">
+            @for (state of states; track state.name) {
+              <div class="flex items-baseline justify-between gap-3 py-1 sm:block sm:px-4 sm:py-0">
+                <dt class="text-muted-foreground font-mono text-sm">{{ state.name }}</dt>
+                <dd class="text-xl font-bold sm:text-2xl">{{ state.value() }}</dd>
+              </div>
+            }
+          </dl>
 
-          <!-- Theme Status -->
-          <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <article hlmCard>
-              <div hlmCardContent>
-                <div class="text-muted-foreground mb-1 text-sm">Current</div>
-                <div class="text-accent-foreground text-lg font-semibold capitalize">{{ currentTheme() }}</div>
-              </div>
-            </article>
-            <article hlmCard>
-              <div hlmCardContent>
-                <div class="text-muted-foreground mb-1 text-sm">Resolved</div>
-                <div class="text-accent-foreground text-lg font-semibold capitalize">{{ resolvedTheme() }}</div>
-              </div>
-            </article>
-            <article hlmCard>
-              <div hlmCardContent>
-                <div class="text-muted-foreground mb-1 text-sm">System</div>
-                <div class="text-accent-foreground text-lg font-semibold capitalize">{{ systemTheme() }}</div>
-              </div>
-            </article>
-          </div>
+          <pre
+            class="bg-background rounded-md p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap sm:text-base"><code>&lt;html <span class="whitespace-nowrap">class="<b>{{ resolvedTheme() }}</b>"</span> <span class="whitespace-nowrap">data-theme="<b>{{ resolvedTheme() }}</b>"</span> <span class="whitespace-nowrap">style="color-scheme: <b>{{ resolvedTheme() }}</b>"&gt;</span></code></pre>
         </div>
       </section>
 
       <playground-pm-install hasGenerator />
     </playground-layout>
   `,
+  styles: `
+    :host {
+      --scene-height: 36rem;
+      --wheel-top: 6.5rem;
+      --wheel-left: min(50% + 23rem, 78%);
+
+      display: block;
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* Reaches to the end of the scene, below the header and the margin of the layout */
+    .hero {
+      min-height: calc(var(--scene-height) - 5rem);
+      padding-top: 3rem;
+    }
+
+    @media (width < 48rem) {
+      :host {
+        --wheel-top: 19rem;
+        --wheel-left: 78%;
+      }
+
+      .hero {
+        padding-top: 1rem;
+      }
+    }
+  `,
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideIcons({ lucideSun, lucideMoon, lucideSunMoon })],
-  imports: [GithubButton, Layout, NpmButton, ThemeSwitch, HlmCardImports, HlmButtonImports, PackageManagerInstall, NgIcon],
+  imports: [GithubButton, Layout, NpmButton, ThemeSwitch, HlmButtonImports, HlmCardImports, PackageManagerInstall, NgIcon, Scene],
 })
 export class App {
-  private themeService = inject(ThemeService);
-
-  // Theme signals
-  protected readonly currentTheme = this.themeService.theme;
+  protected readonly themeService = inject(ThemeService);
+  protected readonly theme = this.themeService.theme;
   protected readonly resolvedTheme = this.themeService.resolvedTheme;
-  protected readonly systemTheme = this.themeService.systemTheme;
 
-  // Theme methods
-  protected toggleTheme() {
-    this.themeService.toggle();
-  }
+  protected readonly options: { theme: Theme; label: string; icon: string }[] = [
+    { theme: 'light', label: 'Light', icon: 'lucideSun' },
+    { theme: 'dark', label: 'Dark', icon: 'lucideMoon' },
+    { theme: 'system', label: 'System', icon: 'lucideSunMoon' },
+  ];
 
-  protected setTheme(theme: 'light' | 'dark' | 'system') {
-    this.themeService.setTheme(theme);
-  }
+  protected readonly states = [
+    { name: 'theme()', value: this.themeService.theme },
+    { name: 'systemTheme()', value: this.themeService.systemTheme },
+    { name: 'resolvedTheme()', value: this.themeService.resolvedTheme },
+  ];
 }

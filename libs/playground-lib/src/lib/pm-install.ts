@@ -100,8 +100,8 @@ export class PackageManagerInstall {
             {
               id: 'ng-add',
               label: 'ng add',
-              install: `ng g ${pkg}:ng-add`,
-              installHTML: `${getPmPart('ng g')} ${getPackagePart()}${getPmPart(':ng-add')}`,
+              install: `ng add ${pkg}`,
+              installHTML: `${getPmPart('ng add')} ${getPackagePart()}`,
             },
           ]
         : []),

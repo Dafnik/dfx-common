@@ -6,7 +6,6 @@ describe('Theme Config', () => {
   it('should have correct DEFAULT_THEME_CONFIG', () => {
     expect(DEFAULT_THEME_CONFIG).toEqual({
       defaultTheme: 'system',
-      enableAutoInit: true,
       enableSystem: true,
     });
   });
@@ -20,7 +19,7 @@ describe('Theme Config', () => {
   });
 
   it('should create THEME_STORAGE_MANAGER injection token', () => {
-    expect(THEME_STORAGE_MANAGER.toString()).toContain('THEME_STORAGE_KEY');
+    expect(THEME_STORAGE_MANAGER.toString()).toContain('THEME_STORAGE_MANAGER');
   });
 
   it('should create THEME_STRATEGIES injection token with default strategies', () => {

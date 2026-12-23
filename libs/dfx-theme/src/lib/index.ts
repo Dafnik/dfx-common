@@ -1,13 +1,8 @@
-export { SystemThemeManager } from './system-theme-manager';
-
-export { DEFAULT_THEME_CONFIG, THEME_CONFIG, THEME_STORAGE_KEY, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from './theme-config';
-
-export { applyTheme } from './theme-dom';
+export { THEME_CONFIG, THEME_STORAGE_KEY, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from './theme-config';
 
 export { ThemeService } from './theme-service';
-export type { ThemeServiceContract } from './theme-service';
 
-export { provideTheme, withThemeConfig, withThemeService, withThemeStorage, withThemeStrategies } from './theme.provider';
+export { provideTheme, withThemeConfig, withThemeStorage, withThemeStrategies } from './theme.provider';
 
 export { ThemeLocalStorageManager } from './theme-storage/theme.storage';
 

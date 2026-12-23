@@ -7,43 +7,21 @@ describe('Theme Strategies', () => {
 
   beforeEach(() => {
     mockElement = {
-      classList: {
-        add: vi.fn(),
-        remove: vi.fn(),
-      },
       setAttribute: vi.fn(),
       style: {},
     } as unknown as HTMLElement;
   });
 
   describe('themeClassStrategy', () => {
-    it('should add dark class for dark theme', () => {
-      themeClassStrategy(mockElement, 'dark');
+    it.each(['light', 'dark'] as const)('should replace the previous class with %s and keep other classes', (theme) => {
+      for (const previousClass of ['', ' light', ' dark', ' light dark']) {
+        const element = document.createElement('div');
+        element.className = `app${previousClass}`;
 
-      expect(mockElement.classList.add).toHaveBeenCalledWith('dark');
-    });
+        themeClassStrategy(element, theme);
 
-    it('should remove dark class for light theme', () => {
-      themeClassStrategy(mockElement, 'light');
-
-      expect(mockElement.classList.remove).toHaveBeenCalledWith('dark');
-    });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        classList: {
-          add: () => {
-            throw new Error('DOM error');
-          },
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeClassStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
+        expect([...element.classList].sort()).toEqual(['app', theme].sort());
+      }
     });
   });
 
@@ -59,21 +37,6 @@ describe('Theme Strategies', () => {
 
       expect(mockElement.setAttribute).toHaveBeenCalledWith('data-theme', 'light');
     });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        setAttribute: () => {
-          throw new Error('DOM error');
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeAttributeStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
-    });
   });
 
   describe('themeColorSchemeStrategy', () => {
@@ -87,23 +50,6 @@ describe('Theme Strategies', () => {
       themeColorSchemeStrategy(mockElement, 'light');
 
       expect(mockElement.style.colorScheme).toBe('light');
-    });
-
-    it('should handle errors gracefully', () => {
-      const errorElement = {
-        style: {
-          set colorScheme(value: string) {
-            throw new Error('Style error');
-          },
-        },
-      } as unknown as HTMLElement;
-      const consoleWarnSpy = vi.spyOn(console, 'warn');
-
-      themeColorSchemeStrategy(errorElement, 'dark');
-
-      expect(consoleWarnSpy).toHaveBeenCalled();
-
-      consoleWarnSpy.mockRestore();
     });
   });
 });
