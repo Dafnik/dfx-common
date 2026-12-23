@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetRootElement, stubSystemTheme } from '../test-helpers';
 import { THEME_CONFIG, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from '../theme-config/theme-config';
 import { themeAttributeStrategy, themeClassStrategy, themeColorSchemeStrategy } from '../theme-strategies';
 import { Theme, ThemeConfig, ThemeStorageManager, ThemeStrategy } from '../theme.types';
@@ -25,12 +26,6 @@ describe('ThemeService', () => {
     TestBed.resetTestingModule();
     resetRootElement();
   });
-
-  const resetRootElement = () => {
-    for (const attribute of ['class', 'data-theme', 'style']) {
-      document.documentElement.removeAttribute(attribute);
-    }
-  };
 
   const setup = (
     platformId: 'browser' | 'server',
@@ -55,18 +50,6 @@ describe('ThemeService', () => {
     loadTheme: vi.fn(() => storedTheme as Theme | undefined),
     saveTheme: vi.fn(),
   });
-
-  const stubSystemTheme = (systemTheme: 'light' | 'dark') => {
-    const mediaQuery = Object.assign(new EventTarget(), { matches: systemTheme === 'dark' });
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(mediaQuery));
-
-    return {
-      change: (theme: 'light' | 'dark') => {
-        mediaQuery.matches = theme === 'dark';
-        mediaQuery.dispatchEvent(new Event('change'));
-      },
-    };
-  };
 
   it('should use a non-system default theme on server', () => {
     const service = setup('server', { ...baseConfig, defaultTheme: 'dark' });

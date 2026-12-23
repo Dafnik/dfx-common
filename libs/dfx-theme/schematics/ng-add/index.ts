@@ -14,14 +14,23 @@ interface NgAddOptions {
 
 const DEFAULT_STORAGE_KEY = 'theme';
 const FLASH_PREVENTION_MARKER = 'dfx-theme Flash Prevention';
+const DEFAULT_THEME_PLACEHOLDER = '__DFX_THEME_DEFAULT_THEME__';
+const ENABLE_SYSTEM_PLACEHOLDER = '__DFX_THEME_ENABLE_SYSTEM__';
 const USE_STORAGE_PLACEHOLDER = '__DFX_THEME_USE_STORAGE__';
 const STORAGE_KEY_PLACEHOLDER = '__DFX_THEME_STORAGE_KEY__';
 
+interface ThemeConfig {
+  defaultTheme: string;
+  enableSystem: boolean;
+}
+
+const DEFAULT_THEME_CONFIG: ThemeConfig = { defaultTheme: 'system', enableSystem: true };
+
 interface ThemeProviderSetup {
+  /** The values passed to `withThemeConfig()`, or `undefined` if they could not be determined. */
+  config: ThemeConfig | undefined;
   /** Whether the provider uses storage. */
   useStorage: boolean;
-  /** Whether this run enabled storage in the application config. */
-  storageAdded: boolean;
   /** The storage key the provider uses, or `undefined` if it could not be determined. */
   storageKey: string | undefined;
 }
@@ -32,11 +41,13 @@ export function ngAdd(options: NgAddOptions = {}): Rule {
     const projectName = resolveProjectName(workspace, options.project);
     const project = getProject(workspace, projectName);
 
-    const useStorage = options.storage === true || options.storageKey !== undefined;
+    const storageRequested = options.storage === true || options.storageKey !== undefined;
+    // An empty key enables storage with the default key
+    const customStorageKey = options.storageKey || undefined;
 
     return (tree, context) => {
-      const setup = setUpThemeProvider(tree, context, project, useStorage, options.storageKey);
-      setUpFlashPreventionScript(tree, context, project, setup);
+      const setup = setUpThemeProvider(tree, context, project, storageRequested, customStorageKey);
+      setUpFlashPreventionScript(tree, context, project, setup, storageRequested);
 
       return tree;
     };
@@ -47,23 +58,25 @@ function setUpThemeProvider(
   tree: Tree,
   context: SchematicContext,
   project: ProjectDefinition,
-  useStorage: boolean,
+  storageRequested: boolean,
   customStorageKey: string | undefined,
 ): ThemeProviderSetup {
   const configPath = findApplicationConfigPath(tree, getMainFilePath(project));
   const source = tree.readText(configPath);
-  const requestedStorageKey = customStorageKey || DEFAULT_STORAGE_KEY;
+  const requestedStorageKey = customStorageKey ?? DEFAULT_STORAGE_KEY;
   const themeCall = findCall(source, 'provideTheme');
 
   if (!themeCall) {
-    const storageFeature = useStorage ? createStorageFeature(customStorageKey) : '';
+    const storageFeature = storageRequested ? createStorageFeature(customStorageKey) : '';
 
-    addNamedImports(tree, configPath, useStorage ? ['provideTheme', 'withThemeStorage'] : ['provideTheme'], 'dfx-theme');
+    addNamedImports(tree, configPath, storageRequested ? ['provideTheme', 'withThemeStorage'] : ['provideTheme'], 'dfx-theme');
     addProviderToApplicationConfig(tree, configPath, `provideTheme(${storageFeature})`);
 
-    return { useStorage, storageAdded: useStorage, storageKey: requestedStorageKey };
+    return { config: DEFAULT_THEME_CONFIG, useStorage: storageRequested, storageKey: requestedStorageKey };
   }
 
+  const configCall = findCall(source, 'withThemeConfig');
+  const config = configCall ? readThemeConfig(configCall) : DEFAULT_THEME_CONFIG;
   const storageCall = findCall(source, 'withThemeStorage');
 
   if (storageCall) {
@@ -73,18 +86,24 @@ function setUpThemeProvider(
       context.logger.warn(`Theme storage is already configured in "${configPath}". The storage key "${customStorageKey}" was not applied.`);
     }
 
-    return { useStorage: true, storageAdded: false, storageKey };
+    return { config, useStorage: true, storageKey };
   }
 
-  if (useStorage) {
+  if (storageRequested) {
     addThemeFeature(tree, configPath, themeCall, createStorageFeature(customStorageKey));
     addNamedImports(tree, configPath, ['withThemeStorage'], 'dfx-theme');
   }
 
-  return { useStorage, storageAdded: useStorage, storageKey: requestedStorageKey };
+  return { config, useStorage: storageRequested, storageKey: requestedStorageKey };
 }
 
-function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, project: ProjectDefinition, setup: ThemeProviderSetup): void {
+function setUpFlashPreventionScript(
+  tree: Tree,
+  context: SchematicContext,
+  project: ProjectDefinition,
+  setup: ThemeProviderSetup,
+  storageRequested: boolean,
+): void {
   const indexPath = getIndexHtmlPath(project);
 
   if (!tree.exists(indexPath)) {
@@ -92,11 +111,10 @@ function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, proje
   }
 
   const indexHtml = tree.readText(indexPath);
-  const storageKey = setup.storageKey ?? DEFAULT_STORAGE_KEY;
 
   if (indexHtml.includes(FLASH_PREVENTION_MARKER)) {
-    if (setup.storageAdded) {
-      enableFlashPreventionStorage(tree, context, indexPath, indexHtml, storageKey);
+    if (storageRequested) {
+      enableFlashPreventionStorage(tree, context, indexPath, indexHtml, setup.storageKey);
     }
     return;
   }
@@ -107,15 +125,25 @@ function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, proje
     throw new SchematicsException(`Could not find a <head> element in "${indexPath}".`);
   }
 
-  if (setup.storageKey === undefined) {
+  if (setup.config === undefined) {
     context.logger.warn(
-      `Could not read the storage key passed to withThemeStorage(). Set the same storage key in the flash prevention script in "${indexPath}".`,
+      `Could not read the values passed to withThemeConfig(). Set the same defaultTheme and enableSystem in the flash prevention script in "${indexPath}".`,
     );
   }
 
+  if (setup.storageKey === undefined) {
+    warnAboutUnreadableStorageKey(context, indexPath);
+  }
+
   const recorder = tree.beginUpdate(indexPath);
-  recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(setup.useStorage, storageKey)}`);
+  recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(setup)}`);
   tree.commitUpdate(recorder);
+}
+
+function warnAboutUnreadableStorageKey(context: SchematicContext, indexPath: string): void {
+  context.logger.warn(
+    `Could not read the storage key passed to withThemeStorage(). Set the same storage key in the flash prevention script in "${indexPath}".`,
+  );
 }
 
 function enableFlashPreventionStorage(
@@ -123,25 +151,32 @@ function enableFlashPreventionStorage(
   context: SchematicContext,
   indexPath: string,
   indexHtml: string,
-  storageKey: string,
+  storageKey: string | undefined,
 ): void {
   const scriptStart = indexHtml.indexOf(FLASH_PREVENTION_MARKER);
   const scriptEnd = indexHtml.indexOf('</script>', scriptStart);
   const script = indexHtml.slice(scriptStart, scriptEnd === -1 ? undefined : scriptEnd);
-  const keyMatch = /(\blocalStorage\.getItem\(\s*)(['"])(?:\\.|(?!\2)[^\\])*\2/.exec(script);
+  const keyMatch = /(\blocalStorage\.getItem\(\s*)((['"])(?:\\.|(?!\3)[^\\])*\3)/.exec(script);
 
   if (!keyMatch) {
     context.logger.warn(
-      `Could not update the flash prevention script in "${indexPath}". Enable storage in it and set its storage key to ${JSON.stringify(storageKey)}.`,
+      `Could not update the flash prevention script in "${indexPath}". Enable storage in it and set its storage key to ${storageKey === undefined ? 'the key passed to withThemeStorage()' : JSON.stringify(storageKey)}.`,
     );
     return;
   }
 
-  const updatedScript = script
-    .replace(keyMatch[0], () => keyMatch[1] + toInlineScriptString(storageKey))
-    .replace(/\bconst useStorage = false\b/, 'const useStorage = true');
+  let updatedScript = script.replace(/\bconst useStorage = false\b/, 'const useStorage = true');
 
-  tree.overwrite(indexPath, indexHtml.slice(0, scriptStart) + updatedScript + indexHtml.slice(scriptStart + script.length));
+  if (storageKey === undefined) {
+    warnAboutUnreadableStorageKey(context, indexPath);
+  } else if (keyMatch[2] !== `'${storageKey}'`) {
+    // A matching key in single quotes, as in the README, needs no change
+    updatedScript = updatedScript.replace(keyMatch[0], () => keyMatch[1] + toInlineScriptString(storageKey));
+  }
+
+  if (updatedScript !== script) {
+    tree.overwrite(indexPath, indexHtml.slice(0, scriptStart) + updatedScript + indexHtml.slice(scriptStart + script.length));
+  }
 }
 
 async function readWorkspace(tree: Tree): Promise<WorkspaceDefinition> {
@@ -306,11 +341,43 @@ function findCall(source: string, functionName: string): CallExpression | undefi
   };
 }
 
+const COMMENT_OR_STRING = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(['"`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g;
+
 /** Replaces comments and string contents with spaces, so that all offsets stay the same. */
 function blankCommentsAndStrings(source: string): string {
-  return source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|(['"`])(?:\\[\s\S]|(?!\1)[^\\])*\1/g, (match, quote: string | undefined) =>
+  return source.replace(COMMENT_OR_STRING, (match, quote: string | undefined) =>
     quote ? `${quote}${' '.repeat(match.length - 2)}${quote}` : ' '.repeat(match.length),
   );
+}
+
+function removeComments(source: string): string {
+  return source.replace(COMMENT_OR_STRING, (match, quote: string | undefined) => (quote ? match : ''));
+}
+
+/** Reads the values of a `withThemeConfig()` call. Returns `undefined` if they are not all plain literals. */
+function readThemeConfig(configCall: CallExpression): ThemeConfig | undefined {
+  const properties = /^\s*\{([^{}]*)\}\s*,?\s*$/.exec(removeComments(configCall.arguments))?.[1];
+
+  if (properties === undefined) {
+    return undefined;
+  }
+
+  const config = { ...DEFAULT_THEME_CONFIG };
+
+  for (const property of properties.split(',').map((it) => it.trim())) {
+    const defaultTheme = /^defaultTheme\s*:\s*(['"`])(light|dark|system)\1$/.exec(property)?.[2];
+    const enableSystem = /^enableSystem\s*:\s*(true|false)$/.exec(property)?.[1];
+
+    if (defaultTheme) {
+      config.defaultTheme = defaultTheme;
+    } else if (enableSystem) {
+      config.enableSystem = enableSystem === 'true';
+    } else if (property) {
+      return undefined;
+    }
+  }
+
+  return config;
 }
 
 /** Reads the key of a `withThemeStorage()` call. Returns `undefined` if it is not a plain string. */
@@ -434,8 +501,14 @@ function insertProvidersProperty(tree: Tree, path: string, source: string, provi
   tree.commitUpdate(recorder);
 }
 
-function createFlashPreventionScript(useStorage: boolean, storageKey: string): string {
+function createFlashPreventionScript({
+  config = DEFAULT_THEME_CONFIG,
+  useStorage,
+  storageKey = DEFAULT_STORAGE_KEY,
+}: ThemeProviderSetup): string {
   const script = readFlashPreventionAsset()
+    .replace(DEFAULT_THEME_PLACEHOLDER, `'${config.defaultTheme}'`)
+    .replace(ENABLE_SYSTEM_PLACEHOLDER, String(config.enableSystem))
     .replace(USE_STORAGE_PLACEHOLDER, String(useStorage))
     .replace(STORAGE_KEY_PLACEHOLDER, () => toInlineScriptString(storageKey))
     .trim()

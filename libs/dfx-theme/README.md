@@ -51,7 +51,7 @@ To use a custom localStorage key:
 ng add dfx-theme --storage-key app-theme
 ```
 
-You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the inline script. Storage that is already configured stays unchanged.
+You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the inline script. Storage that is already configured in `provideTheme()` stays unchanged, and the inline script is updated to match it.
 
 For workspaces with multiple applications, pass the target project:
 

@@ -2,8 +2,8 @@
   'use strict';
 
   // Keep these values in sync with provideTheme().
-  const defaultTheme = 'system';
-  const enableSystem = true;
+  const defaultTheme = __DFX_THEME_DEFAULT_THEME__;
+  const enableSystem = __DFX_THEME_ENABLE_SYSTEM__;
   const useStorage = __DFX_THEME_USE_STORAGE__;
 
   function isSupported(theme) {

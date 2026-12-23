@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetRootElement, stubSystemTheme } from './test-helpers';
 import { ThemeService } from './theme-service';
 import { provideTheme, withThemeConfig, withThemeStorage } from './theme.provider';
 import type { ResolvedTheme, Theme } from './theme.types';
@@ -17,6 +18,8 @@ interface Scenario {
 }
 
 const asset = readFileSync('libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js', 'utf8')
+  .replace('__DFX_THEME_DEFAULT_THEME__', "'system'")
+  .replace('__DFX_THEME_ENABLE_SYSTEM__', 'true')
   .replace('__DFX_THEME_USE_STORAGE__', 'true')
   .replace('__DFX_THEME_STORAGE_KEY__', "'theme'");
 const root = document.documentElement;
@@ -115,9 +118,7 @@ function reset(): void {
   TestBed.resetTestingModule();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  for (const attribute of ['class', 'data-theme', 'style']) {
-    root.removeAttribute(attribute);
-  }
+  resetRootElement();
 }
 
 function runScript(scenario: Partial<Scenario>, stubStorage = true): void {
@@ -126,7 +127,7 @@ function runScript(scenario: Partial<Scenario>, stubStorage = true): void {
   if (stubStorage) {
     vi.stubGlobal('localStorage', createStorage(storedTheme));
   }
-  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: systemTheme === 'dark' }));
+  stubSystemTheme(systemTheme);
 
   let script = asset;
   for (const [name, value] of Object.entries({ defaultTheme, enableSystem, useStorage })) {
