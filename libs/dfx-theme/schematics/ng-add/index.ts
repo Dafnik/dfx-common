@@ -614,7 +614,7 @@ ${indentation}</script>`;
 
 function readFlashPreventionAsset(): string {
   const assetPaths = [
-    join(__dirname, 'files', 'fouc-prevention.js'),
+    join(import.meta.dirname, 'files', 'fouc-prevention.js'),
     join(process.cwd(), 'libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js'),
   ];
 

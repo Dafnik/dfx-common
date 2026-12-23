@@ -3,6 +3,7 @@
   "version": "22.1.0",
   "description": "dfx-theme is a tiny and simple-to-use Angular Theme management library.",
   "private": false,
+  "type": "module",
   "schematics": "./schematics/collection.json",
   "license": "MIT",
   "homepage": "https://playground.dafnik.dev/theme/",
