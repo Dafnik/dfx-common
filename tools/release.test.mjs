@@ -102,6 +102,17 @@ test('raises the beta target when a later change needs a bigger bump', (t) => {
   assert.equal(version('dfx-helper'), '2.0.0');
 });
 
+test('formats quoted and multi-line changesets', (t) => {
+  const { write, read, commit, release } = fixture(t);
+  write('.changeset/long.md', '---\r\n"dfx-helper": major\r\n---\r\n\r\nDrop the old pipe\r\n\r\n## Migration\r\n- Use the new one\r\n');
+  const added = commit();
+  release('prod', helper, 'y');
+  assert.equal(
+    read('libs/dfx-helper/CHANGELOG.md'),
+    `# Changelog\n\n## 2.0.0\n\n### Major Changes\n\n- ${added}: Drop the old pipe\n\n  ## Migration\n  - Use the new one\n${history}`,
+  );
+});
+
 test('supports explicit versions', (t) => {
   const { git, version, release, releaseFails } = fixture(t);
   release('beta 3.0.0', opa, 'y');
@@ -184,6 +195,12 @@ test('rejects invalid changesets and mismatched beta state', (t) => {
   write('.changeset/private.md', '---\nplayground: minor\n---\n\nPrivate\n');
   commit();
   assert.match(releaseFails('prod', helper, 'y'), /private\.md must have one library/);
+  git('rm', '-q', '.changeset/private.md');
+  for (const invalid of ['---\ndfx-helper: none\n---\n\nNo bump\n', '---\ndfx-helper: minor\n---\n', 'No frontmatter\n']) {
+    write('.changeset/invalid.md', invalid);
+    commit();
+    assert.match(releaseFails('prod', helper, 'y'), /invalid\.md must have one library/);
+  }
 });
 
 test('publication requires a matching tag, source, build and notes', (t) => {

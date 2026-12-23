@@ -32,7 +32,8 @@ External template diagnostics point to `templateUrl` and include the HTML positi
 
 ## Releases
 
-Each library is versioned and released on its own with [Changesets](https://github.com/changesets/changesets).
+Each library is versioned and released on its own. Pending release notes use the [Changesets](https://github.com/changesets/changesets) file format,
+read by `tools/release.mjs`.
 
 ### Adding a changeset
 

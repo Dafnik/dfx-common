@@ -1,9 +1,5 @@
-import { assembleReleasePlan } from '@changesets/assemble-release-plan';
-import changelog from '@changesets/changelog-git';
-import { defaultConfig } from '@changesets/config';
-import { parseChangesetFile } from '@changesets/parse';
-import { writeChangeset } from '@changesets/write';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import semver from 'semver';
@@ -31,42 +27,43 @@ async function selectLibrary() {
   return manifest(libraries[Number(await ask('Select library number:')) - 1]);
 }
 
-async function promptChange(name) {
+async function promptChange() {
   const type = await ask('Bump (major/minor/patch):');
   if (!bumps.includes(type)) throw new Error('Expected major, minor or patch');
   const summary = await ask('Release note:');
   if (!summary) throw new Error('Expected a release note');
-  return { releases: [{ name, type }], summary };
+  return { type, summary };
+}
+
+// Changesets file format, limited to one library per file.
+function parseChangeset(path) {
+  const match = /^---\n(["']?)([\w-]+)\1: *(major|minor|patch)\n---\n([^]*)$/.exec(read(path).replaceAll('\r\n', '\n').trim());
+  const [, , name, type, body] = match ?? [];
+  const summary = body?.trim();
+  if (!libraries.includes(name) || !summary) {
+    throw new Error(`${path} must have one library, a major/minor/patch bump and a release note`);
+  }
+  return { name, type, summary };
 }
 
 function pendingChanges(name) {
   return readdirSync('.changeset')
     .filter((file) => file.endsWith('.md') && file !== 'README.md')
     .sort()
-    .map((file) => {
-      const path = `.changeset/${file}`;
-      const change = parseChangesetFile(read(path));
-      const [release] = change.releases;
-      if (change.releases.length !== 1 || !libraries.includes(release.name) || !bumps.includes(release.type) || !change.summary.trim()) {
-        throw new Error(`${path} must have one library, a major/minor/patch bump and a release note`);
-      }
-      return { ...change, id: file.slice(0, -3), path };
-    })
-    .filter((change) => change.releases[0].name === name)
-    .map(({ path, ...change }) => ({
-      ...change,
-      commit: git('log', '-1', '--diff-filter=A', '--format=%H', '--', path),
+    .map((file) => ({ path: `.changeset/${file}`, ...parseChangeset(`.changeset/${file}`) }))
+    .filter((change) => change.name === name)
+    .map(({ path, type, summary }) => ({
+      path,
+      change: { type, summary, commit: git('log', '-1', '--diff-filter=A', '--format=%H', '--', path) },
     }));
 }
 
 function nextVersion(pkg, base, changes, beta, override) {
   // Always plan from the last stable version, so repeated betas never bump twice.
-  const rootDir = process.cwd();
-  const packages = [{ dir: `${rootDir}/libs/${pkg.name}`, packageJson: { ...pkg, version: base } }];
-  const rootPackage = { dir: rootDir, packageJson: { name: 'dfx-common', private: true, version: '0.0.0' } };
-  const plan = assembleReleasePlan(changes, { rootDir, rootPackage, packages }, defaultConfig);
-  const planned = plan.releases[0].newVersion;
-
+  const planned = semver.inc(
+    base,
+    bumps.find((bump) => changes.some(({ type }) => type === bump)),
+  );
   const current = pkg.version.split('-')[0];
   const target = override ?? (semver.gt(current, planned) ? current : planned);
   if (semver.valid(target) !== target || semver.prerelease(target)) throw new Error('Expected a version like x.y.z');
@@ -80,15 +77,18 @@ function nextVersion(pkg, base, changes, beta, override) {
   return version;
 }
 
-async function renderNotes(changes) {
-  const sections = [];
-  for (const type of bumps) {
-    const group = changes.filter((change) => change.releases[0].type === type);
-    if (!group.length) continue;
-    const entries = await Promise.all(group.map((change) => changelog.getReleaseLine(change, type)));
-    sections.push(`### ${type[0].toUpperCase()}${type.slice(1)} Changes\n\n${entries.join('\n')}`);
-  }
-  return sections.join('\n\n');
+// Changesets changelog format.
+function renderEntry({ summary, commit }) {
+  const text = summary.replace(/\n(?=[^\n])/g, '\n  ');
+  return `- ${commit ? `${commit.slice(0, 7)}: ` : ''}${text}`;
+}
+
+function renderNotes(changes) {
+  return bumps
+    .map((bump) => ({ bump, group: changes.filter(({ type }) => type === bump) }))
+    .filter(({ group }) => group.length)
+    .map(({ bump, group }) => `### ${bump[0].toUpperCase()}${bump.slice(1)} Changes\n\n${group.map(renderEntry).join('\n')}`)
+    .join('\n\n');
 }
 
 function cleanHead() {
@@ -121,8 +121,10 @@ function commitRelease(message, writes, removals) {
 
 async function addChangeset() {
   const { name } = await selectLibrary();
-  const id = await writeChangeset(await promptChange(name), process.cwd(), { format: false });
-  console.log(`Created .changeset/${id}.md`);
+  const { type, summary } = await promptChange();
+  const path = `.changeset/${name}-${randomBytes(4).toString('hex')}.md`;
+  writeFileSync(path, `---\n${name}: ${type}\n---\n\n${summary}\n`, { flag: 'wx' });
+  console.log(`Created ${path}`);
 }
 
 async function release(beta, override, dryRun) {
@@ -138,17 +140,17 @@ async function release(beta, override, dryRun) {
   }
 
   const pending = pendingChanges(name);
-  const fresh = [...pending];
+  const fresh = pending.map(({ change }) => change);
   if (!pending.length && (beta || !state)) {
     console.log(`No pending changeset for ${name}`);
-    fresh.push({ ...(await promptChange(name)), id: 'release-prompt' });
+    fresh.push(await promptChange());
   }
   const changes = [...(state?.changes ?? []), ...fresh];
   const version = nextVersion(pkg, state?.base ?? pkg.version, changes, beta, override);
   const tag = `${name}-${version}`;
   assertNewTag(tag);
 
-  const notes = await renderNotes(beta ? fresh : changes);
+  const notes = renderNotes(beta ? fresh : changes);
   console.log(`\n${name}: ${pkg.version} → ${version}\n\n${notes}\n`);
   if (dryRun) return console.log('Dry run, nothing was changed');
   if (!/^y(es)?$/i.test(await ask('Commit and tag locally? [y/N]'))) return console.log('Cancelled, nothing was changed');
@@ -160,7 +162,7 @@ async function release(beta, override, dryRun) {
     [`libs/${name}/package.json`]: `${JSON.stringify({ ...pkg, version }, null, 2)}\n`,
     [changelogPath]: [title, '', `## ${version}`, '', notes, ...history].join('\n'),
   };
-  const removals = pending.map(({ id }) => `.changeset/${id}.md`);
+  const removals = pending.map(({ path }) => path);
   if (beta) writes[statePath] = `${JSON.stringify({ base: state?.base ?? pkg.version, version, changes }, null, 2)}\n`;
   else if (state) removals.push(statePath);
 
