@@ -28,7 +28,6 @@ function fixture(t) {
   const commit = () => {
     git('add', '.');
     git('commit', '-qm', 'fixture');
-    return git('rev-parse', '--short=7', 'HEAD');
   };
   const run = (script, args, answers, status) => {
     const input = answers.map((answer) => `${answer}\n`).join('');
@@ -61,7 +60,7 @@ test('releases betas, an unrelated stable version and the promotion independentl
   release('add', helper, 'minor', 'New feature');
   release('add', helper, 'patch', 'First fix');
   assert.equal(git('ls-files', '--others', '.changeset').split('\n').length, 2);
-  const added = commit();
+  commit();
 
   assert.match(release('beta', helper, 'y'), /git push && git push origin dfx-helper-1\.1\.0-beta\.0/);
   assert.equal(version('dfx-helper'), '1.1.0-beta.0');
@@ -83,9 +82,9 @@ test('releases betas, an unrelated stable version and the promotion independentl
   assert.equal(git('ls-files', '.changeset'), '.changeset/README.md');
   assert.equal(git('status', '--porcelain'), '');
 
-  const stable = `### Minor Changes\n\n- ${added}: New feature\n\n### Patch Changes\n\n- ${added}: First fix\n- Second fix`;
+  const stable = '### Minor Changes\n\n- New feature\n\n### Patch Changes\n\n- First fix\n- Second fix';
   const beta1 = '### Patch Changes\n\n- Second fix';
-  const beta0 = `### Minor Changes\n\n- ${added}: New feature\n\n### Patch Changes\n\n- ${added}: First fix`;
+  const beta0 = '### Minor Changes\n\n- New feature\n\n### Patch Changes\n\n- First fix';
   assert.equal(
     read('libs/dfx-helper/CHANGELOG.md'),
     `# Changelog\n\n## 1.1.0\n\n${stable}\n\n## 1.1.0-beta.1\n\n${beta1}\n\n## 1.1.0-beta.0\n\n${beta0}\n${history}`,
@@ -105,11 +104,11 @@ test('raises the beta target when a later change needs a bigger bump', (t) => {
 test('formats quoted and multi-line changesets', (t) => {
   const { write, read, commit, release } = fixture(t);
   write('.changeset/long.md', '---\r\n"dfx-helper": major\r\n---\r\n\r\nDrop the old pipe\r\n\r\n## Migration\r\n- Use the new one\r\n');
-  const added = commit();
+  commit();
   release('prod', helper, 'y');
   assert.equal(
     read('libs/dfx-helper/CHANGELOG.md'),
-    `# Changelog\n\n## 2.0.0\n\n### Major Changes\n\n- ${added}: Drop the old pipe\n\n  ## Migration\n  - Use the new one\n${history}`,
+    `# Changelog\n\n## 2.0.0\n\n### Major Changes\n\n- Drop the old pipe\n\n  ## Migration\n  - Use the new one\n${history}`,
   );
 });
 
