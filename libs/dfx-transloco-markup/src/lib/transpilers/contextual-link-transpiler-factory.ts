@@ -99,8 +99,8 @@ export class ContextualLinkTranspilerFactory {
   ): ContextualLinkSubstitutionTranspiler {
     if (options === undefined) {
       return this.createSubstitutionTranspiler(`[${parameterKeyOrToken}]`, {
-        label: { resolve: (params) => params[parameterKeyOrToken].label },
-        link: { resolve: (params) => params[parameterKeyOrToken].link },
+        label: { resolve: (params) => params[parameterKeyOrToken]?.label ?? '' },
+        link: { resolve: (params) => params[parameterKeyOrToken]?.link },
       });
     }
 

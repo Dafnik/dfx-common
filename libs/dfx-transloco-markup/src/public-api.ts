@@ -3,10 +3,12 @@
  */
 
 export * from './lib/models/external-link.model';
+export type { ResolveLinkSpecification } from './lib/models/resolve-link-specification.model';
 
 export { BlockTranspiler } from './lib/transpilers/block-transpiler';
 export { BoldTextTranspiler } from './lib/transpilers/bold-text-transpiler';
 export { ContextualLinkBlockTranspiler } from './lib/transpilers/contextual-link-block-transpiler';
+export type { ContextualLinkSubstitutionTranspilerOptions } from './lib/transpilers/contextual-link-substitution-transpiler';
 export { ContextualLinkSubstitutionTranspiler } from './lib/transpilers/contextual-link-substitution-transpiler';
 export { ItalicTextTranspiler } from './lib/transpilers/italic-text-transpiler';
 export { LinkTranspiler } from './lib/transpilers/link-transpiler';
@@ -15,6 +17,7 @@ export { TRANSLATION_INTERPOLATION_EXPRESSION_MATCHER } from './lib/transpilers/
 export { SubstitutionTranspiler } from './lib/transpilers/substitution-transpiler';
 export { ContextualLinkTranspilerFactory } from './lib/transpilers/contextual-link-transpiler-factory';
 
+export type { UnboundProvider } from './lib/utils/provider-binding';
 export type { HashMap } from './lib/utils/type.utils';
 
 export { defaultTranslocoMarkupTranspilers } from './lib/default-transloco-markup-transpilers';
