@@ -24,6 +24,7 @@
     "serve:opa-server": "opa run --server ./apps/dfx-opa-demo/demo.rego",
     "serve:opa-demo": "ng serve dfx-opa-demo --configuration=opa-server & vp run serve:opa-server",
     "changeset": "node tools/release.mjs add",
+    "changeset:check": "node tools/release.mjs check",
     "release": "node tools/release.mjs",
     "test:release": "node --test tools/release.test.mjs"
   },

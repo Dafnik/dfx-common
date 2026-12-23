@@ -50,6 +50,9 @@ jobs:
       - name: Oxlint
         run: vp lint
 
+      - name: Check changesets
+        run: vp run changeset:check
+
       - name: Test release tooling
         run: vp run test:release
 

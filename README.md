@@ -47,7 +47,8 @@ dfx-helper: minor
 Add a date pipe
 ```
 
-Each file covers one library. Run the command again for another library or another note. CI does not require a changeset.
+Each file covers one library. Run the command again for another library or another note. CI does not require a changeset, but it
+rejects invalid ones.
 
 ### Creating a release
 

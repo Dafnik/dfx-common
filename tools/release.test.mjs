@@ -196,14 +196,32 @@ test('restores the tree when the commit fails', (t) => {
   assert.equal(git('tag'), '');
 });
 
+test('restores the files when a stale lock blocks the Git index', (t) => {
+  const { cwd, git, write, releaseFails } = fixture(t);
+  write('.git/index.lock', '');
+  assert.match(releaseFails('beta', opa, 'y'), /index\.lock/);
+  rmSync(join(cwd, '.git/index.lock'));
+  assert.equal(git('status', '--porcelain', '--untracked-files=all'), '');
+});
+
+test('explains how to finish a release when tagging fails', (t) => {
+  const { git, releaseFails } = fixture(t);
+  git('tag', 'dfx-opa-1.0.1/blocks-the-tag-name');
+  const output = releaseFails('prod', opa, 'y');
+  assert.equal(git('log', '-1', '--format=%s'), 'chore(dfx-opa): release 1.0.1');
+  assert.ok(output.includes(`git tag dfx-opa-1.0.1 ${git('rev-parse', 'HEAD')}`), output);
+});
+
 test('rejects invalid changesets and mismatched beta state', (t) => {
   const { git, write, commit, release, releaseFails } = fixture(t);
   release('beta', opa, 'y');
   write('libs/dfx-opa/package.json', JSON.stringify({ name: 'dfx-opa', version: '1.0.1-beta.4' }));
   commit();
   assert.match(releaseFails('beta', opa, 'patch', 'Fix', 'y'), /does not match/);
+  assert.match(release('check'), /0 valid/);
   write('.changeset/bad.md', '---\ndfx-helper: minor\ndfx-opa: patch\n---\n\nTwo libraries\n');
   commit();
+  assert.match(releaseFails('check'), /bad\.md must have one library/);
   assert.match(releaseFails('prod', helper, 'y'), /bad\.md must have one library/);
   git('rm', '-q', '.changeset/bad.md');
   write('.changeset/private.md', '---\nplayground: minor\n---\n\nPrivate\n');

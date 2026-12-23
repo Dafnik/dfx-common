@@ -8,6 +8,7 @@ import { libraries, manifest, read } from './publication.mjs';
 
 const usage = `Usage:
   vp run changeset
+  vp run changeset:check
   vp run release <prod|beta> [x.y.z] [--dry-run]`;
 const bumps = ['major', 'minor', 'patch'];
 
@@ -46,11 +47,15 @@ function parseChangeset(path) {
   return { name, type, summary };
 }
 
-function pendingChanges(name) {
+function readChangesets() {
   return readdirSync('.changeset')
     .filter((file) => file.endsWith('.md') && file !== 'README.md')
     .sort()
-    .map((file) => ({ path: `.changeset/${file}`, ...parseChangeset(`.changeset/${file}`) }))
+    .map((file) => ({ path: `.changeset/${file}`, ...parseChangeset(`.changeset/${file}`) }));
+}
+
+function pendingChanges(name) {
+  return readChangesets()
     .filter((change) => change.name === name)
     .map(({ path, type, summary }) => ({
       path,
@@ -105,17 +110,22 @@ function assertNewTag(tag) {
 
 function commitRelease(message, writes, removals) {
   const paths = [...Object.keys(writes), ...removals];
+  const originals = paths.map((path) => [path, existsSync(path) ? read(path) : undefined]);
   try {
     for (const [path, content] of Object.entries(writes)) writeFileSync(path, content);
     for (const path of removals) rmSync(path);
     git('add', '--', ...paths);
-    git('commit', '-m', message);
+    git('commit', '-m', message, '--', ...paths);
   } catch (error) {
-    // The tree was clean, so these paths only hold release edits. Restore them, for example after a declined signature.
-    git('reset', '-q', '--', ...paths);
-    for (const path of paths) {
-      if (git('ls-tree', '--name-only', 'HEAD', '--', path)) git('checkout', '-q', '--', path);
-      else rmSync(path, { force: true });
+    // Restore the files first, because a stale index lock also makes the reset fail.
+    for (const [path, content] of originals) {
+      if (content === undefined) rmSync(path, { force: true });
+      else writeFileSync(path, content);
+    }
+    try {
+      git('reset', '-q', '--', ...paths);
+    } catch {
+      console.error('Could not reset the Git index, check git status');
     }
     throw error;
   }
@@ -169,7 +179,14 @@ async function release(beta, override, dryRun) {
   else if (state) removals.push(statePath);
 
   commitRelease(`chore(${name}): release ${version}`, writes, removals);
-  git('tag', tag);
+  try {
+    git('tag', tag);
+  } catch (error) {
+    throw new Error(
+      `${error.message}\nThe release commit exists without its tag. Do not release again, fix the problem and run:\n\n  git tag ${tag} ${git('rev-parse', 'HEAD')}`,
+      { cause: error },
+    );
+  }
   console.log(`Created ${tag}. To publish it:\n\n  git push && git push origin ${tag}`);
 }
 
@@ -178,6 +195,7 @@ async function main() {
   const dryRun = args.includes('--dry-run');
   const [mode, override, ...extra] = args.filter((arg) => arg !== '--dry-run');
   if (mode === 'add' && args.length === 1) return addChangeset();
+  if (mode === 'check' && args.length === 1) return console.log(`${readChangesets().length} valid changesets`);
   if (!['beta', 'prod'].includes(mode) || extra.length) throw new Error(usage);
   return release(mode === 'beta', override, dryRun);
 }
