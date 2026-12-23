@@ -11,14 +11,17 @@ runs:
   steps:
     - uses: actions/checkout@v7
 
-    - name: setup node and pnpm
-      uses: dafnik/setup-node-pnpm@v5
+    - name: Set up Vite+
+      uses: voidzero-dev/setup-vp@v1.23.2
       with:
-        install-ignore-scripts: true
+        node-version-file: package.json
+        cache: true
+        run-install: |
+          args: [--frozen-lockfile, --ignore-scripts]
 
     - name: test ${{ inputs.library }}
       shell: bash
-      run: pnpm ng test ${{ inputs.library }} --coverage --coverage-reporters=cobertura
+      run: vp exec ng test ${{ inputs.library }} --coverage --coverage-reporters=cobertura
 
     - name: setup coverage report
       uses: ./.github/actions/setup-coverage-report

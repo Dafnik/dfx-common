@@ -21,24 +21,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dafnik/setup-node-pnpm@v5
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          install-ignore-scripts: true
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args: [--frozen-lockfile, --ignore-scripts]
 
       - name: Style check
-        run: pnpm format:check
+        run: vp run format:check
 
   eslint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dafnik/setup-node-pnpm@v5
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          install-ignore-scripts: true
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args: [--frozen-lockfile, --ignore-scripts]
 
       - name: ESLint
-        run: pnpm lint
+        run: vp run lint
 
   commitlint:
     name: Commitlint Check
@@ -132,18 +138,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: setup node and pnpm
-        uses: dafnik/setup-node-pnpm@v5
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          install-ignore-scripts: true
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args: [--frozen-lockfile, --ignore-scripts]
 
       - name: build ${{ matrix.lib }}
         shell: bash
         run: |
           if node -e "process.exit(require('./package.json').scripts['build:${{ matrix.lib }}'] ? 0 : 1)"; then
-            pnpm build:${{ matrix.lib }}
+            vp run build:${{ matrix.lib }}
           else
-            pnpm ng build ${{ matrix.lib }}
+            vp exec ng build ${{ matrix.lib }}
           fi
 
       - uses: actions/upload-artifact@v7

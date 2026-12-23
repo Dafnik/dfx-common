@@ -1,7 +1,8 @@
 # Astro Starter Kit: Basics
 
 ```sh
-pnpm create astro@latest -- --template basics
+vp install
+vp run serve
 ```
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/basics)
@@ -32,16 +33,16 @@ To learn more about the folder structure of an Astro project, refer to [our guid
 
 ## 🧞 Commands
 
-All commands are run from the root of the project, from a terminal:
+Run these commands from `apps/playground`.
 
 | Command                | Action                                           |
 | :--------------------- | :----------------------------------------------- |
-| `pnpm install`         | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+| `vp install`           | Installs dependencies                            |
+| `vp run serve`         | Starts local dev server at `localhost:4200`      |
+| `vp run build`         | Build your production site to `./dist/`          |
+| `vp run preview`       | Preview your build locally, before deploying     |
+| `vp exec astro ...`    | Run CLI commands like `astro add`, `astro check` |
+| `vp exec astro --help` | Get help using the Astro CLI                     |
 
 ## 👀 Want to learn more?
 

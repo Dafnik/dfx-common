@@ -6,13 +6,20 @@ The collection of collections.
 
 ## Useful commands
 
-| Description  | Command                                         |
-| ------------ | ----------------------------------------------- |
-| Prettify all | `pnpm format`                                   |
-| Test         | `ng test <LIBRARY>`                             |
-| Build        | `ng build <LIBRARY>`                            |
-| Serve demo   | `ng serve <DEMO>`                               |
-| Release      | `node tools/release.js <prod\|beta> <VERSION?>` |
+Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/guide/). Run `vp install` from the repository root. Vite+ uses the pnpm version pinned in `package.json`.
+
+| Description                   | Command                                         |
+| ----------------------------- | ----------------------------------------------- |
+| Prettify all                  | `vp run format`                                 |
+| Check formatting              | `vp run format:check`                           |
+| Lint                          | `vp run lint`                                   |
+| Test all                      | `vp run test`                                   |
+| Build all libraries and demos | `vp run build`                                  |
+| Build playground              | `vp run build:playground`                       |
+| Test                          | `vp exec ng test <LIBRARY>`                     |
+| Build                         | `vp exec ng build <LIBRARY>`                    |
+| Serve demo                    | `vp exec ng serve <DEMO>`                       |
+| Release                       | `node tools/release.js <prod\|beta> <VERSION?>` |
 
 ## Subprojects
 
