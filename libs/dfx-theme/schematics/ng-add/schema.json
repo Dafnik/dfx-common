@@ -4,9 +4,6 @@
   "additionalProperties": false,
   "properties": {
     "project": {
-      "$default": {
-        "$source": "projectName"
-      },
       "description": "The application project to set up.",
       "type": "string"
     },
@@ -19,6 +16,15 @@
       "alias": "storage-key",
       "description": "The localStorage key used for the selected theme. Providing this option enables storage.",
       "type": "string"
+    },
+    "workingDirectory": {
+      "$default": {
+        "$source": "workingDirectory"
+      },
+      "description": "The current folder, used to find the project.",
+      "format": "path",
+      "type": "string",
+      "visible": false
     }
   },
   "title": "dfx-theme ng add options",
