@@ -18,19 +18,12 @@ export function applyTheme(theme: ResolvedTheme, strategies: ThemeStrategy[]): v
  * Only markers that are already on the element are updated.
  */
 export function createScriptMarkerStrategy(element: HTMLElement): ThemeStrategy {
-  const hasLightClass = element.classList.contains('light');
-  const hasDarkClass = element.classList.contains('dark');
-  const syncDarkClass = hasLightClass || hasDarkClass;
+  const syncClass = element.classList.contains('light') || element.classList.contains('dark');
   const syncAttribute = isResolvedTheme(element.getAttribute('data-theme'));
-  // Apps without the script may hard-code the `dark` class. The script also sets `data-theme`.
-  const syncLightClass = hasLightClass || (hasDarkClass && syncAttribute);
   const syncColorScheme = isResolvedTheme(element.style.colorScheme);
 
   return (target, theme) => {
-    if (syncLightClass) {
-      target.classList.toggle('light', theme === 'light');
-    }
-    if (syncDarkClass) {
+    if (syncClass) {
       themeClassStrategy(target, theme);
     }
     // The app may have switched to a custom name in the meantime.

@@ -278,6 +278,8 @@ provideTheme(
 
 #### Class Strategy
 
+Sets either the `light` or the `dark` class on `<html>`.
+
 ```typescript
 import { provideTheme, themeClassStrategy, withThemeStrategies } from 'dfx-theme';
 

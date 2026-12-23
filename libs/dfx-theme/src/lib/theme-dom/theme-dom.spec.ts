@@ -11,11 +11,11 @@ describe('Theme Strategies & DOM', () => {
   });
 
   describe('themeClassStrategy', () => {
-    it('should toggle dark class', () => {
+    it('should switch between the light and dark class', () => {
       themeClassStrategy(element, 'dark');
-      expect(element.classList.contains('dark')).toBe(true);
+      expect(element.className).toBe('dark');
       themeClassStrategy(element, 'light');
-      expect(element.classList.contains('dark')).toBe(false);
+      expect(element.className).toBe('light');
     });
   });
 

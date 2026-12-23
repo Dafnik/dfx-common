@@ -308,21 +308,31 @@ describe('ThemeService', () => {
     });
 
     it('should not add markers when the script is not used', () => {
-      const service = initialize([themeClassStrategy], 'light');
-      setThemeAndApply(service, 'dark');
-      setThemeAndApply(service, 'light');
+      for (const [strategy, expected] of [
+        [themeClassStrategy, { className: 'light', dataTheme: null, colorScheme: '' }],
+        [themeAttributeStrategy, { className: '', dataTheme: 'light', colorScheme: '' }],
+        [themeColorSchemeStrategy, { className: '', dataTheme: null, colorScheme: 'light' }],
+      ] as const) {
+        TestBed.resetTestingModule();
+        resetRootElement();
+        const service = initialize([strategy], 'light');
+        setThemeAndApply(service, 'dark');
+        setThemeAndApply(service, 'light');
 
-      expect(root.className).toBe('');
-      expect(root.hasAttribute('data-theme')).toBe(false);
-      expect(root.style.colorScheme).toBe('');
+        expect({
+          className: root.className,
+          dataTheme: root.getAttribute('data-theme'),
+          colorScheme: root.style.colorScheme,
+        }).toEqual(expected);
+      }
     });
 
-    it('should not add a light class to an app that only hard-codes the dark class', () => {
+    it('should replace a hard-coded dark class', () => {
       root.className = 'dark';
       const service = initialize(defaultStrategies, 'dark');
       setThemeAndApply(service, 'light');
 
-      expect(root.className).toBe('');
+      expect(root.className).toBe('light');
       expect(root.hasAttribute('data-theme')).toBe(false);
     });
   });

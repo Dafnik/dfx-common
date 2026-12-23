@@ -7,26 +7,21 @@ describe('Theme Strategies', () => {
 
   beforeEach(() => {
     mockElement = {
-      classList: {
-        add: vi.fn(),
-        remove: vi.fn(),
-      },
       setAttribute: vi.fn(),
       style: {},
     } as unknown as HTMLElement;
   });
 
   describe('themeClassStrategy', () => {
-    it('should add dark class for dark theme', () => {
-      themeClassStrategy(mockElement, 'dark');
+    it.each(['light', 'dark'] as const)('should replace the previous class with %s and keep other classes', (theme) => {
+      for (const previousClass of ['', ' light', ' dark', ' light dark']) {
+        const element = document.createElement('div');
+        element.className = `app${previousClass}`;
 
-      expect(mockElement.classList.add).toHaveBeenCalledWith('dark');
-    });
+        themeClassStrategy(element, theme);
 
-    it('should remove dark class for light theme', () => {
-      themeClassStrategy(mockElement, 'light');
-
-      expect(mockElement.classList.remove).toHaveBeenCalledWith('dark');
+        expect([...element.classList].sort()).toEqual(['app', theme].sort());
+      }
     });
   });
 

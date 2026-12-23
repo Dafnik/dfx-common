@@ -1,11 +1,8 @@
 import { ResolvedTheme, ThemeStrategy } from '../theme.types';
 
 export const themeClassStrategy: ThemeStrategy = (element: HTMLElement, theme: ResolvedTheme) => {
-  if (theme === 'dark') {
-    element.classList.add('dark');
-  } else {
-    element.classList.remove('dark');
-  }
+  element.classList.toggle('light', theme === 'light');
+  element.classList.toggle('dark', theme === 'dark');
 };
 
 export const themeAttributeStrategy: ThemeStrategy = (element: HTMLElement, theme: ResolvedTheme) => {
