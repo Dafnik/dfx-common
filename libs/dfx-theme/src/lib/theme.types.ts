@@ -10,7 +10,6 @@ export interface ThemeConfig {
 export type ThemeStrategy = (element: HTMLElement, theme: ResolvedTheme) => void;
 
 export interface ThemeStorageManager {
-  storage?: Storage;
   setup(): void;
   loadTheme(storageKey: string): Theme | undefined;
   saveTheme(storageKey: string, theme: Theme): void;
