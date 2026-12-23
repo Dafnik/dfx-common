@@ -54,7 +54,7 @@ ng add dfx-theme --storage-key app-theme
 You can run `ng add` again later, for example to enable storage or after you updated `dfx-theme` or changed `provideTheme()`:
 
 - The inline script is replaced with the current version and the values from `provideTheme()`. Your own changes to the script are lost, but attributes of the `<script>` tag, like `nonce`, are kept. If a value cannot be read from `provideTheme()`, the script keeps its value and `ng add` prints a warning. This also applies if `provideTheme()` is not in your app config but in another file.
-- With `--storage` or `--storage-key`, `withThemeStorage()` is added to your existing `provideTheme()` call. Storage that is already configured stays unchanged.
+- With `--storage` or `--storage-key`, `withThemeStorage()` is added to the `provideTheme()` call in your app config. Storage that is already configured stays unchanged. If `provideTheme()` is in another file or gets features that `ng add` cannot read, like `...features`, `ng add` prints a warning and you have to add `withThemeStorage()` yourself.
 
 For workspaces with multiple applications, pass the target project:
 
@@ -121,7 +121,15 @@ If you need different behavior, provide your own class for `ThemeService`. Your 
 ```typescript
 import { ApplicationConfig, DOCUMENT, Service, computed, effect, inject, signal } from '@angular/core';
 
-import { ResolvedTheme, Theme, ThemeService, provideTheme } from 'dfx-theme';
+import {
+  ResolvedTheme,
+  Theme,
+  ThemeService,
+  provideTheme,
+  themeAttributeStrategy,
+  themeClassStrategy,
+  themeColorSchemeStrategy,
+} from 'dfx-theme';
 
 @Service({ autoProvided: false })
 export class MyThemeService implements Pick<ThemeService, keyof ThemeService> {
@@ -135,7 +143,9 @@ export class MyThemeService implements Pick<ThemeService, keyof ThemeService> {
   });
 
   constructor() {
-    effect(() => this.root.classList.toggle('dark', this.isDark()));
+    // Everything the inline flash prevention script sets has to be updated
+    const strategies = [themeClassStrategy, themeAttributeStrategy, themeColorSchemeStrategy];
+    effect(() => strategies.forEach((applyTheme) => applyTheme(this.root, this.resolvedTheme())));
   }
 
   setTheme(theme: Theme): void {

@@ -16,7 +16,7 @@ const DEFAULT_STORAGE_KEY = 'theme';
 const FLASH_PREVENTION_MARKER = 'dfx-theme Flash Prevention';
 /** Matches the marker comment and the script after it. Captures the indentation, the opening tag and the content of the script. */
 const FLASH_PREVENTION_SCRIPT = new RegExp(
-  `([ \\t]*)<!--(?:(?!-->)[\\s\\S])*?${FLASH_PREVENTION_MARKER}(?:(?!-->)[\\s\\S])*-->\\s*(<script\\b[^>]*>)([\\s\\S]*?)</script>`,
+  `([ \\t]*)<!--(?:(?!-->)[\\s\\S])*?${FLASH_PREVENTION_MARKER}(?:(?!-->)[\\s\\S])*-->\\s*(<script\\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\\s\\S]*?)</script>`,
   'i',
 );
 const DEFAULT_THEME_PLACEHOLDER = '__DFX_THEME_DEFAULT_THEME__';
@@ -97,12 +97,12 @@ function setUpThemeProvider(
     return { config: DEFAULT_THEME_CONFIG, useStorage: storageRequested, storageKey: requestedStorageKey };
   }
 
-  const configCall = findCall(source, 'withThemeConfig');
-  // Features that are not passed as calls, like `...features`, can contain any setting
+  const configCall = findCall(themeCall.arguments, 'withThemeConfig');
+  // Other arguments, like `...features` or `withMyFeature()`, can contain any setting
   const hasUnknownFeatures = !hasOnlyFeatureCalls(themeCall);
   const defaultConfig = hasUnknownFeatures ? undefined : DEFAULT_THEME_CONFIG;
   const config = configCall ? readThemeConfig(configCall) : defaultConfig;
-  const storageCall = findCall(source, 'withThemeStorage');
+  const storageCall = findCall(themeCall.arguments, 'withThemeStorage');
 
   if (storageCall) {
     const storageKey = readStorageKey(storageCall);
@@ -114,11 +114,19 @@ function setUpThemeProvider(
     return { config, useStorage: true, storageKey };
   }
 
+  if (hasUnknownFeatures) {
+    if (storageRequested) {
+      context.logger.warn(
+        `Could not read all features passed to provideTheme() in "${configPath}", so withThemeStorage() was not added. If they do not contain it, add it.`,
+      );
+    }
+
+    return { config, useStorage: undefined, storageKey: undefined };
+  }
+
   if (storageRequested) {
     addThemeFeature(tree, configPath, themeCall, createStorageFeature(customStorageKey));
     addNamedImports(tree, configPath, ['withThemeStorage'], 'dfx-theme');
-  } else if (hasUnknownFeatures) {
-    return { config, useStorage: undefined, storageKey: undefined };
   }
 
   return { config, useStorage: storageRequested, storageKey: requestedStorageKey };
@@ -381,7 +389,7 @@ function removeComments(source: string): string {
   return source.replace(COMMENT_OR_STRING, (match, quote: string | undefined) => (quote ? match : ''));
 }
 
-/** Whether all arguments of a `provideTheme()` call are `with...()` calls. */
+/** Whether all arguments of a `provideTheme()` call are calls of the built-in features. */
 function hasOnlyFeatureCalls(themeCall: CallExpression): boolean {
   let code = themeCall.argumentsCode;
   let previousCode: string;
@@ -391,7 +399,7 @@ function hasOnlyFeatureCalls(themeCall: CallExpression): boolean {
     code = code.replace(/\([^()]*\)/g, '#');
   } while (code !== previousCode);
 
-  return code.split(',').every((argument) => /^\s*(?:with\w+\s*#\s*)?$/.test(argument));
+  return code.split(',').every((argument) => /^\s*(?:withTheme(?:Config|Storage|Strategies)\s*#\s*)?$/.test(argument));
 }
 
 /** Reads the values of a `withThemeConfig()` call. Returns `undefined` if they are not all plain literals. */
@@ -420,17 +428,52 @@ function readThemeConfig(configCall: CallExpression): ThemeConfig | undefined {
   return config;
 }
 
-/** Reads the key of a `withThemeStorage()` call. Returns `undefined` if it is not a plain string. */
+/** Reads the key of a `withThemeStorage()` call. Returns `undefined` if it could be anything other than a plain string. */
 function readStorageKey(storageCall: CallExpression): string | undefined {
-  const keyMatch = /^\s*\{\s*key\s*:\s*(['"`])([^'"`\\$]*)\1\s*[,}]/.exec(storageCall.arguments);
+  const options = removeComments(storageCall.arguments).trim().replace(/\s*,$/, '');
 
-  if (keyMatch) {
-    return keyMatch[2] || DEFAULT_STORAGE_KEY;
+  if (!options) {
+    return DEFAULT_STORAGE_KEY;
   }
 
-  const usesDefaultKey = /^\s*(?:\{(?![\s\S]*(?:\bkey\b|\.\.\.))[\s\S]*)?$/.test(storageCall.argumentsCode);
+  if (!options.startsWith('{') || !options.endsWith('}')) {
+    return undefined;
+  }
 
-  return usesDefaultKey ? DEFAULT_STORAGE_KEY : undefined;
+  let storageKey = DEFAULT_STORAGE_KEY;
+
+  for (const property of splitAtTopLevelCommas(options.slice(1, -1)).map((it) => it.trim())) {
+    const key = /^(?:key|'key'|"key")\s*:\s*(['"`])([^'"`\\$]*)\1$/.exec(property);
+
+    if (key) {
+      storageKey = key[2] || DEFAULT_STORAGE_KEY;
+    } else if (property && !/^(?:manager\b|'manager'|"manager")/.test(property)) {
+      return undefined;
+    }
+  }
+
+  return storageKey;
+}
+
+/** Splits at commas that are not inside of brackets, strings or comments. */
+function splitAtTopLevelCommas(source: string): string[] {
+  const code = blankCommentsAndStrings(source);
+  const parts: string[] = [];
+  let depth = 0;
+  let partStart = 0;
+
+  for (let index = 0; index < code.length; index++) {
+    if ('([{'.includes(code[index])) {
+      depth++;
+    } else if (')]}'.includes(code[index])) {
+      depth--;
+    } else if (code[index] === ',' && depth === 0) {
+      parts.push(source.slice(partStart, index));
+      partStart = index + 1;
+    }
+  }
+
+  return [...parts, source.slice(partStart)];
 }
 
 function addThemeFeature(tree: Tree, path: string, themeCall: CallExpression, feature: string): void {

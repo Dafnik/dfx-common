@@ -259,7 +259,41 @@ export const appConfig: ApplicationConfig = {
       expect(warnings).toEqual([expect.stringContaining('withThemeConfig()'), expect.stringContaining('Could not read the storage key')]);
     });
 
-    it.each(['provideTheme(...features)', 'provideTheme(withThemeStrategies([]), storageFeature)'])(
+    it('keeps attributes that contain ">"', async () => {
+      const openingTag = `<script nonce="abc" data-note="a > b" data-other='c > "d"'>`;
+      const tree = await runNgAdd({}, createTreeWithScript('provideTheme()', oldScript, openingTag));
+
+      expect(tree.readText('/src/index.html')).toContain(`\n  ${openingTag}\n    (function`);
+      expect(tree.readText('/src/index.html')).not.toContain(oldScript);
+    });
+
+    it('ignores features that are not passed to provideTheme()', async () => {
+      const initialTree = createTreeWithScript("provideTheme(withThemeConfig({ defaultTheme: 'dark' }))", oldScript);
+      const appConfig = initialTree.readText('/src/app/app.config.ts');
+      const otherFeatures = "export const other = [withThemeConfig({ defaultTheme: 'light' }), withThemeStorage({ key: 'other' })];";
+      initialTree.overwrite('/src/app/app.config.ts', `${otherFeatures}\n${appConfig}`);
+
+      const warnings = await collectWarnings(() => runNgAdd({}, initialTree));
+
+      expect(initialTree.readText('/src/index.html')).toContain("const defaultTheme = 'dark';");
+      expect(initialTree.readText('/src/index.html')).toContain('const useStorage = false;');
+      expect(warnings).toEqual([]);
+    });
+
+    it('does not add storage when unknown features may already contain it', async () => {
+      const initialTree = createTreeWithScript('provideTheme(...features)', oldScript);
+      const appConfig = `const features = [withThemeStorage({ key: 'app-theme' })];\n${initialTree.readText('/src/app/app.config.ts')}`;
+      initialTree.overwrite('/src/app/app.config.ts', appConfig);
+
+      const warnings = await collectWarnings(() => runNgAdd({ storage: true }, initialTree));
+
+      expect(initialTree.readText('/src/app/app.config.ts')).toBe(appConfig);
+      expect(initialTree.readText('/src/index.html')).toContain('const useStorage = true;');
+      expect(initialTree.readText('/src/index.html')).toContain("localStorage.getItem('app-theme')");
+      expect(warnings[0]).toContain('withThemeStorage() was not added');
+    });
+
+    it.each(['provideTheme(...features)', 'provideTheme(withThemeStrategies([]), storageFeature)', 'provideTheme(withSavedTheme())'])(
       'keeps the values of the script for unknown features in %s',
       async (provider) => {
         const initialTree = createTreeWithScript(provider, oldScript);
@@ -337,6 +371,8 @@ export const appConfig: ApplicationConfig = {
       ["provideTheme(withThemeStorage({ key: 'app-theme' }))", 'app-theme'],
       ['provideTheme(withThemeStorage({ key: "app-theme", manager: new Manager() }))', 'app-theme'],
       ['provideTheme(withThemeStorage({ manager: new Manager() }))', 'theme'],
+      ["provideTheme(withThemeStorage({ 'key': 'app-theme' }))", 'app-theme'],
+      ["provideTheme(withThemeStorage({ manager: new Manager({ key: 'a' }, 1), key: 'b' /* , */ }))", 'b'],
     ])('inserts a missing script with the configured key for %s', async (provider, key) => {
       const warnings = await collectWarnings(async () => {
         const tree = await runNgAdd({}, createTreeWithProvider(provider));
@@ -353,7 +389,8 @@ export const appConfig: ApplicationConfig = {
       'provideTheme(withThemeStorage({ key: STORAGE_KEY }))',
       "provideTheme(withThemeStorage({ key: 'app-' + name }))",
       'provideTheme(withThemeStorage(options))',
-      "provideTheme(withThemeStorage({ manager: new Manager({ key: 'a' }), key: 'b' }))",
+      "provideTheme(withThemeStorage({ key: 'theme', ...options }))",
+      "provideTheme(withThemeStorage({ ['key']: 'app-theme' }))",
     ])('warns when the configured key cannot be read from %s', async (provider) => {
       const warnings = await collectWarnings(() => runNgAdd({}, createTreeWithProvider(provider)));
 
