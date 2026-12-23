@@ -1,5 +1,26 @@
 # Changelog
 
+## 22.1.0 - 2026-12-23
+
+### Minor Changes
+
+- Migrate `TranslocoMarkupComponent` to signal inputs. Templates stay the same, but these class properties are now signals with new names:
+
+  - `translationKey` is now `key`
+  - `translationParameters` is now `params`
+  - `inlineLanguage` is now `lang`
+  - `inlineScope` is now `scope`
+  - `inlineTranspilers` is now `transpilers`
+
+  `content` and `mergeTranspilers` keep their names and are signals as well.
+- Export the `ResolveLinkSpecification`, `ContextualLinkSubstitutionTranspilerOptions` and `UnboundProvider` types
+
+### Patch Changes
+
+- Support scope aliases and inline loaders keyed by language (e.g. `{ en: () => import(...) }`) for provided scopes, like the Transloco pipe and directive do
+- Render inputs that change together at once, so a new `key` is never rendered with the previous `params`
+- Render the remaining translation when the parameter of `createSubstitutionTranspiler(parameterKey)` is missing
+
 ## dfx-transloco-markup-22.0.1 - 2026-06-10
 
 * Fix Angular 22 peer dependencies
