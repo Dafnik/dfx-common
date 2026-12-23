@@ -14,6 +14,7 @@ import { Injector, inject } from '@angular/core';
 import type { FilterKeys, HttpMethod, MediaType, PathsWithMethod, RequiredKeysOf } from 'openapi-typescript-helpers';
 
 import { createFinalURL } from './shared/create-final-url';
+import { createHeaders } from './shared/create-headers';
 import { createQuerySerializer } from './shared/create-query-serializer';
 import { HttpClientResponse } from './shared/http-client-response';
 import { QuerySerializer } from './shared/query-serializer';
@@ -112,6 +113,8 @@ export class OpenAPIResource<Paths extends Record<string, any>, Media extends Me
           params = {} as NonNullable<Init['params']>,
           querySerializer: requestQuerySerializer,
           body,
+          http: _http,
+          ...transportOptions
         } = (init ?? {}) as Init;
 
         const baseUrl = requestBaseUrl ? removeTrailingSlash(requestBaseUrl) : this.baseUrl;
@@ -137,9 +140,10 @@ export class OpenAPIResource<Paths extends Record<string, any>, Media extends Me
 
         // Map to HttpResourceRequest for httpResource
         const request: HttpResourceRequest = {
+          ...transportOptions,
           url: finalUrl,
           method: method.toUpperCase(),
-          headers,
+          headers: createHeaders((params as { header?: Record<string, unknown> }).header, headers),
           body,
           // Note: query params were serialized into the URL. We do not pass
           // request.params here to avoid double-encoding.

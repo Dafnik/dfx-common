@@ -126,6 +126,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/file': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['deleteFiles'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/file/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['downloadFile'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 interface components {
   schemas: {
@@ -174,6 +206,55 @@ interface components {
   pathItems: never;
 }
 interface operations {
+  deleteFiles: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          ids: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: Record<string, unknown>;
+        content?: never;
+      };
+    };
+  };
+  downloadFile: {
+    parameters: {
+      query?: never;
+      header?: {
+        Accept?: 'application/pdf' | 'application/xml';
+        'Accept-Language'?: string;
+        'X-Tags'?: string[];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: Record<string, unknown>;
+        content: {
+          /** Format: binary */
+          'application/pdf': string;
+          /** Format: binary */
+          'application/xml': string;
+        };
+      };
+    };
+  };
   getAll_1: {
     parameters: {
       query?: {

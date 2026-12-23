@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { FilterKeys, HttpMethod, MediaType, PathsWithMethod, RequiredKeysOf } from 'openapi-typescript-helpers';
 
 import { createFinalURL } from './shared/create-final-url';
+import { createHeaders } from './shared/create-headers';
 import { createQuerySerializer } from './shared/create-query-serializer';
 import { HttpClientResponse } from './shared/http-client-response';
 import { QuerySerializer } from './shared/query-serializer';
@@ -13,17 +14,39 @@ import { QuerySerializerOptions } from './shared/query-serializer-options';
 import { removeTrailingSlash } from './shared/remove-trailing-slash';
 import { RequestOptions } from './shared/request-options';
 
+/** Options of a single request, `responseType` works like on Angular's HttpClient and defaults to `json` */
+type ClientRequestOptions<T> = RequestOptions<T> & {
+  responseType?: 'arraybuffer' | 'blob' | 'json' | 'text';
+};
+
 /** This type helper makes the 2nd function param required if params/requestBody are required; otherwise, optional */
 type MaybeOptionalInit<Params, Location extends keyof Params> =
-  RequiredKeysOf<RequestOptions<FilterKeys<Params, Location>>> extends never
-    ? RequestOptions<FilterKeys<Params, Location>> | undefined
-    : RequestOptions<FilterKeys<Params, Location>>;
+  RequiredKeysOf<ClientRequestOptions<FilterKeys<Params, Location>>> extends never
+    ? ClientRequestOptions<FilterKeys<Params, Location>> | undefined
+    : ClientRequestOptions<FilterKeys<Params, Location>>;
 
 // The final init param to accept.
 // - Determines if the param is optional or not.
-// - Performs arbitrary [key: string] addition.
-// Note: the addition MUST happen after all the inference happens (otherwise TS can’t infer if init is required or not).
-type InitParam<Init> = RequiredKeysOf<Init> extends never ? [(Init & Record<string, unknown>)?] : [Init & Record<string, unknown>];
+// - Rejects unknown options, they would never reach the request.
+// Note: the rejection MUST happen after all the inference happens (otherwise TS can’t infer if init is required or not).
+type InitParam<Init> = RequiredKeysOf<Init> extends never ? [StrictInit<Init>?] : [StrictInit<Init>];
+
+type StrictInit<Init> = Init & Record<Exclude<keyof Init, 'body' | 'params' | keyof ClientRequestOptions<unknown>>, never>;
+
+/** The response is only parsed as described by the schema for `json`, otherwise Angular returns the raw representation */
+type ClientResponse<Operation extends Record<string | number, any>, Media extends MediaType, Init> = Init extends {
+  responseType: infer ResponseType;
+}
+  ? RawResponse<ResponseType, HttpClientResponse<Operation, Media>>
+  : HttpClientResponse<Operation, Media>;
+
+type RawResponse<ResponseType, Json> = ResponseType extends 'blob'
+  ? Blob
+  : ResponseType extends 'text'
+    ? string
+    : ResponseType extends 'arraybuffer'
+      ? ArrayBuffer
+      : Json;
 
 type ClientMethod<Paths extends Record<string, Record<HttpMethod, any>>, Method extends HttpMethod, Media extends MediaType> = <
   Path extends PathsWithMethod<Paths, Method>,
@@ -31,7 +54,7 @@ type ClientMethod<Paths extends Record<string, Record<HttpMethod, any>>, Method 
 >(
   url: Path,
   ...init: InitParam<Init>
-) => Observable<HttpClientResponse<Paths[Path][Method], Media>>;
+) => Observable<ClientResponse<Paths[Path][Method], Media, Init>>;
 
 export type ClientRequestMethod<Paths extends Record<string, Record<HttpMethod, any>>, Media extends MediaType> = <
   Method extends HttpMethod,
@@ -41,7 +64,7 @@ export type ClientRequestMethod<Paths extends Record<string, Record<HttpMethod, 
   method: Method,
   url: Path,
   ...init: InitParam<Init>
-) => Observable<HttpClientResponse<Paths[Path][Method], Media>>;
+) => Observable<ClientResponse<Paths[Path][Method], Media, Init>>;
 
 export interface OpenAPIHttpClientOptions {
   baseUrl: string;
@@ -68,8 +91,20 @@ export class OpenAPIHttpClient<Paths extends Record<string, any>, Media extends 
     method: Method,
     path: Path,
     options: InitParam<Init>,
-  ): Observable<HttpClientResponse<Paths[Path], Media>> {
-    const { baseUrl: requestBaseUrl, headers, params = {}, querySerializer: requestQuerySerializer, body } = options[0] ?? {};
+  ): Observable<ClientResponse<Paths[Path][Method], Media, Init>> {
+    if (method === 'trace') {
+      throw 'Unknown method';
+    }
+
+    const {
+      baseUrl: requestBaseUrl,
+      headers,
+      params = {},
+      querySerializer: requestQuerySerializer,
+      body,
+      responseType = 'json',
+      ...transportOptions
+    } = (options[0] ?? {}) as ClientRequestOptions<any>;
 
     const baseUrl = requestBaseUrl ? removeTrailingSlash(requestBaseUrl) : this.baseUrl;
 
@@ -91,24 +126,12 @@ export class OpenAPIHttpClient<Paths extends Record<string, any>, Media extends 
       baseUrl,
     });
 
-    switch (method) {
-      case 'get':
-        return this.http.get<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, { headers });
-      case 'put':
-        return this.http.put<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, body, { headers });
-      case 'post':
-        return this.http.post<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, body, { headers });
-      case 'delete':
-        return this.http.delete<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, { headers });
-      case 'options':
-        return this.http.options<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, { headers });
-      case 'head':
-        return this.http.head<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, { headers });
-      case 'patch':
-        return this.http.patch<HttpClientResponse<Paths[typeof path][Method], Media>>(finalUrl, body, { headers });
-      default:
-        throw 'Unknown method';
-    }
+    return this.http.request(method.toUpperCase(), finalUrl, {
+      ...transportOptions,
+      body,
+      headers: createHeaders(params.header, headers),
+      responseType,
+    }) as Observable<ClientResponse<Paths[Path][Method], Media, Init>>;
   }
 
   request: ClientRequestMethod<Paths, Media> = (method, path, ...options) => {
