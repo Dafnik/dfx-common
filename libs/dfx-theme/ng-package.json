@@ -1,9 +1,0 @@
-{
-  "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
-  "allowedNonPeerDependencies": ["@angular-devkit/core", "@angular-devkit/schematics"],
-  "assets": ["./*.md", "./LICENSE", "schematics/**/*.json", "schematics/**/*.js"],
-  "dest": "../../dist/dfx-theme",
-  "lib": {
-    "entryFile": "src/public-api.ts"
-  }
-}
