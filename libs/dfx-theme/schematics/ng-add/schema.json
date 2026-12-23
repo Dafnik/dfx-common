@@ -4,6 +4,9 @@
   "additionalProperties": false,
   "properties": {
     "project": {
+      "$default": {
+        "$source": "projectName"
+      },
       "description": "The application project to set up.",
       "type": "string"
     },

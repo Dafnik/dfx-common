@@ -236,7 +236,7 @@ function resolveProjectName(workspace: WorkspaceDefinition, requestedProject?: s
     const project = getProject(workspace, requestedProject);
 
     if (!isApplicationProject(project)) {
-      throw new SchematicsException(`Project "${requestedProject}" is not an application project.`);
+      throw new SchematicsException(`Project "${requestedProject}" is not an application project. Run ng add dfx-theme --project <name>.`);
     }
 
     return requestedProject;
