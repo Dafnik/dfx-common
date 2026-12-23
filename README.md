@@ -23,7 +23,8 @@ Use Node.js 24.15.0 or later within Node 24 and [Vite+](https://viteplus.dev/gui
 
 ## Linting
 
-Run `vp lint` (or `vp run lint`) from the root. Oxlint checks the libraries, demos, shared UI, playground scripts, and repository tooling.
+Run `vp lint` (or `vp run lint`) from the root. Oxlint checks the libraries, demos, playground scripts, and repository tooling.
+It skips `libs/ui` because Spartan manages the Helm components there.
 Angular template checks run through each component. After an HTML-only edit, lint the owning TypeScript file or run the full command as CI does.
 External template diagnostics point to `templateUrl` and include the HTML position. ESLint remains a peer for the template bridge.
 

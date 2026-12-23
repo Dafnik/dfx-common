@@ -1,8 +1,8 @@
 import { InjectionToken, type ValueProvider, inject } from '@angular/core';
 
-export interface HlmCardConfig {
+export type HlmCardConfig = {
   size: 'sm' | 'default';
-}
+};
 
 const defaultConfig: HlmCardConfig = {
   size: 'default',

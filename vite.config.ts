@@ -9,6 +9,8 @@ export default defineConfig({
       '**/.angular/**',
       '**/.astro/**',
       'out-tsc/**',
+      // Spartan manages the Helm components.
+      'libs/ui/**',
       // Keep the existing theme test exclusion and omit the minified schematic payload.
       'libs/dfx-theme/**/*.spec.ts',
       'libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js',
@@ -131,8 +133,6 @@ export default defineConfig({
     },
     overrides: [
       { files: ['**/*.{js,cjs}'], rules: { 'typescript/no-require-imports': 'off' } },
-      { files: ['libs/ui/**/*.ts'], rules: { '@angular-eslint/no-input-rename': ['error', { allowedNames: ['class', 'checked'] }] } },
-
       {
         files: ['libs/dfx-bootstrap-table/**/*.ts'],
         rules: {
