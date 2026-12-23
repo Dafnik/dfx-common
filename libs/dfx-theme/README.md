@@ -111,6 +111,54 @@ export class HeaderComponent {
 }
 ```
 
+### Replace the Theme Service
+
+If you need different behavior, provide your own class for `ThemeService`. Your components keep injecting `ThemeService`, and `provideTheme()` creates your class when the application starts.
+
+```typescript
+import { ApplicationConfig, DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+
+import { ResolvedTheme, Theme, ThemeService, provideTheme } from 'dfx-theme';
+
+@Injectable()
+export class MyThemeService implements Pick<ThemeService, keyof ThemeService> {
+  private readonly root = inject(DOCUMENT).documentElement;
+
+  readonly theme = signal<Theme>('light');
+  readonly systemTheme = signal<ResolvedTheme>('light');
+  readonly resolvedTheme = computed(() => {
+    const theme = this.theme();
+    return theme === 'system' ? this.systemTheme() : theme;
+  });
+
+  constructor() {
+    effect(() => this.root.classList.toggle('dark', this.isDark()));
+  }
+
+  setTheme(theme: Theme): void {
+    this.theme.set(theme);
+  }
+  toggle(): void {
+    this.setTheme(this.isDark() ? 'light' : 'dark');
+  }
+  isDark(): boolean {
+    return this.resolvedTheme() === 'dark';
+  }
+  isLight(): boolean {
+    return this.resolvedTheme() === 'light';
+  }
+  isSystem(): boolean {
+    return this.theme() === 'system';
+  }
+}
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTheme(), { provide: ThemeService, useClass: MyThemeService }],
+};
+```
+
+Your class replaces the built-in one completely. It has to apply the theme, save it and follow the system theme itself. To support the options of `provideTheme()`, inject `THEME_CONFIG`, `THEME_STRATEGIES`, `THEME_STORAGE_KEY` and `THEME_STORAGE_MANAGER`.
+
 ### Add CSS for Theming
 
 ```css
