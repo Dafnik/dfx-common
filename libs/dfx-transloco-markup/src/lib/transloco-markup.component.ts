@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, input } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 
-import { EMPTY, Observable, combineLatest, concat, distinctUntilChanged, first, map, of, shareReplay, skip, switchMap } from 'rxjs';
+import { EMPTY, Observable, combineLatest, concat, distinctUntilChanged, first, map, of, scan, shareReplay, skip, switchMap } from 'rxjs';
 
 import {
   InlineLoader,
@@ -24,6 +24,33 @@ import { selectFirstWhere } from './utils/iterable';
 import { getPipeValue } from './utils/pipe.utils';
 import { notUndefined } from './utils/predicates';
 import { HashMap } from './utils/type.utils';
+
+/** Inputs that determine how a translation is parsed. */
+interface TranslationSource {
+  key: string | undefined;
+  content: string | undefined;
+  transpilers: TranslationMarkupTranspiler[];
+}
+
+/** Inputs needed to render a translation. */
+interface RenderInputs {
+  source: TranslationSource;
+  params: HashMap | undefined;
+}
+
+/** Translation dictionary of a language. Wrapped in an object, so each (re)load can be recognized as a change. */
+interface LoadedTranslation {
+  dictionary: Translation;
+}
+
+/** Function that renders a parsed translation to the target element. */
+type TranslationRenderFunction = ReturnType<typeof createTranslationMarkupRenderer>;
+
+/** Rendering function together with everything it was created from. */
+interface RenderState extends RenderInputs {
+  translation: LoadedTranslation;
+  render: TranslationRenderFunction;
+}
 
 /**
  * Component that supports rendering of translations including HTML markup.
@@ -77,13 +104,18 @@ export class TranslocoMarkupComponent {
   /** Whether the inline transpilers should be merged with the provided ones. If set to `false` only the inline transpilers are used. */
   public readonly mergeTranspilers = input<boolean>();
 
-  private readonly translationKey$ = toObservable(this.key);
-  private readonly content$ = toObservable(this.content);
-  private readonly translationParameters$ = toObservable(this.params);
   private readonly inlineLanguage$ = toObservable(this.lang);
   private readonly inlineScope$ = toObservable(this.scope);
-  private readonly inlineTranspilers$ = toObservable(this.transpilers);
-  private readonly mergeTranspilers$ = toObservable(this.mergeTranspilers).pipe(map((mergeTranspilers) => mergeTranspilers !== false));
+
+  /** Inputs that determine how the translation is parsed. The object only changes when one of these inputs changes. */
+  private readonly source = computed<TranslationSource>(() => ({
+    key: this.key(),
+    content: this.content(),
+    transpilers: this.resolveTranspilers(this.transpilers(), this.mergeTranspilers() !== false),
+  }));
+
+  /** Snapshot of the source and parameters, so inputs that change together are also rendered together. */
+  private readonly renderInputs$ = toObservable(computed(() => ({ source: this.source(), params: this.params() })));
 
   /**
    * Initializes the component. Start listening for input property changes on the component and language
@@ -116,47 +148,70 @@ export class TranslocoMarkupComponent {
             const path = getLanguagePath(language, scopeName);
             const inlineLoader = getScopeInlineLoader(scope);
 
+            // Transloco registers the loaded translations under the alias, so it needs to be known before loading.
+            if (typeof scope === 'object' && scope.alias) {
+              this.translocoService._setScopeAlias(scope.scope, scope.alias);
+            }
+
             return this.translocoService._loadDependencies(path, inlineLoader);
           }),
-        ).pipe(map(() => this.translocoService.getTranslation(language))),
+        ).pipe(map(() => ({ dictionary: this.translocoService.getTranslation(language) }))),
       ),
     );
 
-    // Define the translationValue$ stream that emits the (unparsed) translation text that is to be displayed.
-    const translationValue$ = combineLatest([this.translationKey$, this.content$, translation$]).pipe(
-      map(([key, content, translation]) => {
-        if (key === undefined) {
-          return { value: content ?? '', translation };
-        }
+    // Combine the translation$ and renderInputs$ streams, so the component renders the translation whenever something changes. The
+    // rendering function is reused when only the parameters have changed, which avoids parsing the same translation again.
+    combineLatest([translation$, this.renderInputs$])
+      .pipe(
+        scan<[LoadedTranslation, RenderInputs], RenderState | undefined>((previous, [translation, { source, params }]) => {
+          const canReuse = previous?.translation === translation && previous.source === source;
 
-        const useFallbackTranslation = this.translocoService.config.missingHandler.useFallbackTranslation;
-        const firstFallbackLanguage = asArray(this.translocoService.config.fallbackLang ?? [])[0];
-        const fallbackTranslation =
-          useFallbackTranslation && firstFallbackLanguage ? [this.translocoService.getTranslation(firstFallbackLanguage)] : [];
+          return { translation, source, params, render: canReuse ? previous.render : this.createRenderer(source, translation.dictionary) };
+        }, undefined),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => state?.render(this.hostElement.nativeElement, state.params ?? {}));
+  }
 
-        return this.getTranslationValue(key, [translation, ...fallbackTranslation]);
-      }),
-    );
+  /**
+   * Creates the function that renders the translation text (including markup) for the specified source.
+   *
+   * @param   source     Inputs that define the text to be rendered and the transpilers to use.
+   * @param   dictionary Translation dictionary of the active language.
+   * @returns            A function that renders the translation to a target element using the given translation parameters.
+   */
+  private createRenderer({ key, content, transpilers }: TranslationSource, dictionary: Translation): TranslationRenderFunction {
+    if (key === undefined) {
+      return createTranslationMarkupRenderer(content ?? '', transpilers, dictionary);
+    }
 
-    // Create the transpilers$ stream based on the inline providers, the provided providers and the merge transpilers setting.
-    const transpilers$ = combineLatest([this.inlineTranspilers$, this.mergeTranspilers$]).pipe(
-      map(([inlineTranspilers, mergeTranspilers]) => [
-        ...(inlineTranspilers ? asArray(inlineTranspilers) : []),
-        ...(this.providedTranspilers && (!inlineTranspilers || mergeTranspilers) ? asFlatArray(this.providedTranspilers) : []),
-        this.stringInterpolationTranspiler,
-        this.stringLiteralTranspiler,
-      ]),
-    );
+    const { fallbackLang, missingHandler } = this.translocoService.config;
+    const firstFallbackLanguage = asArray(fallbackLang ?? [])[0];
+    const fallbackTranslation =
+      missingHandler.useFallbackTranslation && firstFallbackLanguage ? [this.translocoService.getTranslation(firstFallbackLanguage)] : [];
 
-    // Finally we can create the render$ stream that emits the rendering function based on the translation text and the tranpilers.
-    const render$ = combineLatest([translationValue$, transpilers$]).pipe(
-      map(([{ translation, value }, transpilers]) => createTranslationMarkupRenderer(value, transpilers, translation)),
-    );
+    const { value, translation } = this.getTranslationValue(key, [dictionary, ...fallbackTranslation]);
 
-    // By combining the render$ and translationParameters$ stream the component can render the translation whenever something changes.
-    combineLatest([render$, this.translationParameters$])
-      .pipe(takeUntilDestroyed())
-      .subscribe(([render, translationParameters]) => render(this.hostElement.nativeElement, translationParameters ?? {}));
+    return createTranslationMarkupRenderer(value, transpilers, translation);
+  }
+
+  /**
+   * Determines the ordered set of transpilers based on the inline transpilers, the provided transpilers and the merge setting.
+   *
+   * @param   inlineTranspilers Transpilers specified via the `transpilers` input.
+   * @param   mergeTranspilers  Whether the inline transpilers should be merged with the provided ones.
+   * @returns                   Transpilers to use, including the default ones for string interpolation and literal text.
+   */
+  private resolveTranspilers(
+    inlineTranspilers: ScalarOrArray<TranslationMarkupTranspiler> | undefined,
+    mergeTranspilers: boolean,
+  ): TranslationMarkupTranspiler[] {
+    return [
+      ...(inlineTranspilers ? asArray(inlineTranspilers) : []),
+      ...(this.providedTranspilers && (!inlineTranspilers || mergeTranspilers) ? asFlatArray(this.providedTranspilers) : []),
+      this.stringInterpolationTranspiler,
+      this.stringLiteralTranspiler,
+    ];
   }
 
   /**
@@ -253,11 +308,20 @@ function getLanguagePath(language: string, scope?: string): string {
 }
 
 /**
- * Determines the `InlineLoader` for the specified scope (if it is defined).
+ * Determines the `InlineLoader` for the specified scope (if it is defined). Transloco looks up loaders by their language path, while the
+ * loaders of a scope are keyed by language. The keys are therefore prefixed with the scope name, unless they already are.
  *
  * @param   scope Scope for which the `InlineLoader` is to be determined.
  * @returns       Inline loader for the specified scope or `undefined` if the scope does not define one.
  */
 function getScopeInlineLoader(scope: TranslocoScope): InlineLoader | undefined {
-  return typeof scope === 'object' ? scope.loader : undefined;
+  if (typeof scope !== 'object' || !scope.loader) {
+    return undefined;
+  }
+
+  const prefix = `${scope.scope}/`;
+
+  return Object.fromEntries(
+    Object.entries(scope.loader).map(([path, load]) => [path.startsWith(prefix) ? path : `${prefix}${path}`, load]),
+  );
 }

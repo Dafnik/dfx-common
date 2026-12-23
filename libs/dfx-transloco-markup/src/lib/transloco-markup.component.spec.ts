@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { of } from 'rxjs';
+import { config as rxjsConfig, of } from 'rxjs';
 
 import {
   TRANSLOCO_LOADER,
@@ -9,11 +9,13 @@ import {
   TestingLoader,
   TranslocoConfig,
   TranslocoMissingHandler,
+  TranslocoScope,
   TranslocoService,
   TranslocoTestingModule,
+  provideTransloco,
   translocoConfig,
 } from '@jsverse/transloco';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultTranslocoMarkupTranspilers } from './default-transloco-markup-transpilers';
 import {
@@ -23,6 +25,7 @@ import {
   TranspileResult,
 } from './translation-markup-transpiler.model';
 import { TranslocoMarkupComponent } from './transloco-markup.component';
+import { ContextualLinkTranspilerFactory } from './transpilers/contextual-link-transpiler-factory';
 import { tickAsync } from './utils/tick-async.spec';
 
 const TRANSLATIONS = {
@@ -513,6 +516,139 @@ describe('Transloco markup component', () => {
     expect(element.textContent).toBe('Dig deeper!');
     expect(element.querySelector('i')).toBeDefined();
     expect(element.querySelector('i')!.textContent).toBe('deeper');
+  });
+});
+
+describe('Transloco markup component with provided scopes', () => {
+  const unhandledErrors: unknown[] = [];
+
+  beforeEach(() => {
+    unhandledErrors.length = 0;
+    rxjsConfig.onUnhandledError = (error) => unhandledErrors.push(error);
+  });
+
+  afterEach(() => {
+    rxjsConfig.onUnhandledError = null;
+  });
+
+  async function renderScopedKey(key: string, scope: TranslocoScope | TranslocoScope[]): Promise<string | null> {
+    const loadTranslation = (path: string) => of(path === 'todo-page/en' ? { TITLE: 'Loaded [b]title[/b]' } : { TITLE: 'Unscoped' });
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideTransloco({
+          config: createTestTranslocoConfig(),
+          loader: class {
+            getTranslation = loadTranslation;
+          },
+        }),
+        defaultTranslocoMarkupTranspilers(),
+        { provide: TRANSLOCO_SCOPE, useValue: scope },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(TranslocoMarkupComponent);
+    fixture.componentRef.setInput('key', key);
+    fixture.detectChanges();
+    await tickAsync(10);
+
+    return fixture.nativeElement.textContent;
+  }
+
+  it('uses the alias of a provided scope', async () => {
+    expect(await renderScopedKey('todos.TITLE', { scope: 'todo-page', alias: 'todos' })).toBe('Loaded title');
+  });
+
+  it('uses the camel cased scope name when no alias is provided', async () => {
+    expect(await renderScopedKey('todoPage.TITLE', { scope: 'todo-page' })).toBe('Loaded title');
+  });
+
+  it('supports inline loaders that are keyed by language', async () => {
+    const loader = { en: () => Promise.resolve({ TITLE: 'Lazy [b]title[/b]' }) };
+
+    expect(await renderScopedKey('lazy.TITLE', { scope: 'lazy', loader })).toBe('Lazy title');
+    expect(unhandledErrors).toEqual([]);
+  });
+
+  it('supports inline loaders that are keyed by scope and language', async () => {
+    const loader = { 'lazy/en': () => Promise.resolve({ TITLE: 'Lazy [b]title[/b]' }) };
+
+    expect(await renderScopedKey('lazy.TITLE', { scope: 'lazy', loader })).toBe('Lazy title');
+    expect(unhandledErrors).toEqual([]);
+  });
+
+  it('supports an alias combined with an inline loader in a list of scopes', async () => {
+    const loader = { en: () => Promise.resolve({ TITLE: 'Lazy [b]title[/b]' }) };
+
+    expect(await renderScopedKey('l.TITLE', [{ scope: 'todo-page' }, { scope: 'lazy', alias: 'l', loader }])).toBe('Lazy title');
+    expect(unhandledErrors).toEqual([]);
+  });
+});
+
+describe('Transloco markup component input updates', () => {
+  function createFixture(): ComponentFixture<TranslocoMarkupComponent> {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          translocoConfig: createTestTranslocoConfig(),
+          langs: { en: { PRODUCT: 'Added [product].', SHOP: 'Visit [shop].' } },
+        }),
+      ],
+      providers: [{ provide: TRANSLOCO_SCOPE, useValue: null }],
+    });
+
+    return TestBed.createComponent(TranslocoMarkupComponent);
+  }
+
+  it('never renders a new key with the previous parameters', () => {
+    const fixture = createFixture();
+    const factory = TestBed.inject(ContextualLinkTranspilerFactory);
+    const rendered: string[] = [];
+
+    const createTranspiler = (name: string) =>
+      factory.createSubstitutionTranspiler(`[${name}]`, {
+        label: {
+          resolve: (params) => {
+            rendered.push(`${name} with ${Object.keys(params).join()}`);
+            return String(params[name]);
+          },
+        },
+        link: { static: undefined },
+      });
+
+    fixture.componentRef.setInput('transpilers', [createTranspiler('product'), createTranspiler('shop')]);
+    fixture.componentRef.setInput('key', 'PRODUCT');
+    fixture.componentRef.setInput('params', { product: 'Banana' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toBe('Added Banana.');
+
+    fixture.componentRef.setInput('key', 'SHOP');
+    fixture.componentRef.setInput('params', { shop: 'Fruits' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toBe('Visit Fruits.');
+    expect(rendered).toEqual(['product with product', 'shop with shop']);
+  });
+
+  it('does not parse the translation again when only the parameters change', () => {
+    const fixture = createFixture();
+    const transpiler = TestBed.inject(ContextualLinkTranspilerFactory).createSubstitutionTranspiler('product');
+    const tokenizeSpy = vi.spyOn(transpiler, 'tokenize');
+
+    fixture.componentRef.setInput('transpilers', transpiler);
+    fixture.componentRef.setInput('key', 'PRODUCT');
+    fixture.componentRef.setInput('params', { product: { label: 'Banana' } });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toBe('Added Banana.');
+
+    tokenizeSpy.mockClear();
+    fixture.componentRef.setInput('params', { product: { label: 'Apple' } });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toBe('Added Apple.');
+    expect(tokenizeSpy).not.toHaveBeenCalled();
   });
 });
 
