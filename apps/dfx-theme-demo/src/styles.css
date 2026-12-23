@@ -1,1 +1,191 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Theme tokens of the demo. `html:root` wins over the defaults in playground-lib.
+ * Registering them as colors lets `html` transition all of them at once when the theme changes.
+ */
+@property --background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff;
+}
+@property --foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #12264a;
+}
+@property --card {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #edf5fb;
+}
+@property --card-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #12264a;
+}
+@property --muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dcebf6;
+}
+@property --muted-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #47597a;
+}
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dcebf6;
+}
+@property --border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c9ddec;
+}
+@property --outline-button {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff;
+}
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7cc6f2;
+}
+@property --sky-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e6f5fc;
+}
+@property --mountain {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a9cfe6;
+}
+@property --mountain-snow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f3fafe;
+}
+@property --hill {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d5e9f5;
+}
+@property --pine {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #23605c;
+}
+@property --cabin {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c5352a;
+}
+@property --cabin-shade {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #96241d;
+}
+@property --window {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #35506f;
+}
+
+html:root {
+  --font-sans:
+    ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Comfortaa, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --background: #fff;
+  --foreground: #12264a;
+  --card: #edf5fb;
+  --card-foreground: #12264a;
+  --popover: #fff;
+  --popover-foreground: #12264a;
+  --primary: #c5352a;
+  --primary-foreground: #fff;
+  --muted: #dcebf6;
+  --muted-foreground: #47597a;
+  --accent: #dcebf6;
+  --accent-foreground: #12264a;
+  --border: #c9ddec;
+  --input: #c9ddec;
+  --ring: #12264a;
+
+  --outline-button: #fff;
+
+  --sky-top: #7cc6f2;
+  --sky-bottom: #e6f5fc;
+  --mountain: #a9cfe6;
+  --mountain-snow: #f3fafe;
+  --hill: #d5e9f5;
+  --pine: #23605c;
+  --cabin: #c5352a;
+  --cabin-shade: #96241d;
+  --window: #35506f;
+  --night: 0;
+}
+
+html:root.dark {
+  --background: #141f47;
+  --foreground: #eaf1ff;
+  --card: #1e2c5e;
+  --card-foreground: #eaf1ff;
+  --popover: #1e2c5e;
+  --popover-foreground: #eaf1ff;
+  --primary: #ffd773;
+  --primary-foreground: #141f47;
+  --muted: #2b3b74;
+  --muted-foreground: #aebde6;
+  --accent: #2b3b74;
+  --accent-foreground: #eaf1ff;
+  --border: #35478a;
+  --input: #35478a;
+  --ring: #ffd773;
+
+  --outline-button: #1b2858;
+
+  --sky-top: #0a1033;
+  --sky-bottom: #3d4f97;
+  --mountain: #2c3b7a;
+  --mountain-snow: #6577ba;
+  --hill: #1f2d62;
+  --pine: #0d1638;
+  --cabin: #7a2632;
+  --cabin-shade: #521a2b;
+  --window: #ffd773;
+  --night: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:root {
+    transition: 0.7s ease;
+    transition-property:
+      --background, --foreground, --card, --card-foreground, --muted, --muted-foreground, --accent, --border, --outline-button, --sky-top,
+      --sky-bottom, --mountain, --mountain-snow, --hill, --pine, --cabin, --cabin-shade, --window;
+  }
+}
+
+/*
+ * `transition-all` would fade these a second time after the tokens have changed, so they would lag behind the page.
+ * Only transition what does not depend on the theme.
+ */
+.playground-shell header {
+  transition-property: box-shadow, backdrop-filter;
+}
+
+.playground-shell :is([data-slot='button'], [role='tab']) {
+  transition-property: translate, box-shadow, opacity;
+}
+
+/* One color for both themes instead of a `dark:` variant, which would switch before the page does */
+.playground-shell :is(nav [data-slot='button'], [data-slot='button'][aria-label='Copy']) {
+  border-color: var(--border);
+  background-color: var(--outline-button);
+
+  &:hover {
+    background-color: var(--accent);
+  }
+}
