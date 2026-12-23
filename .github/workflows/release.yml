@@ -12,8 +12,7 @@ on:
         type: string
 
 permissions:
-  id-token: write # Required for OIDC
-  contents: write # Required for GitHub release action
+  contents: read
 
 jobs:
   test:
@@ -63,6 +62,8 @@ jobs:
           retention-days: 1
 
   release-github:
+    permissions:
+      contents: write
     name: Release zip to github releases
     needs: [build, test]
     runs-on: ubuntu-latest
@@ -70,11 +71,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - uses: voidzero-dev/setup-vp@v1.23.2
-        with:
-          node-version-file: package.json
-          run-install: false
 
       - uses: actions/download-artifact@v8
         with:
@@ -84,7 +80,11 @@ jobs:
       - name: get ${{ inputs.lib }} version
         id: get-version
         shell: bash
-        run: echo "VERSION=$(node -p "require('./libs/${{ inputs.lib }}/package.json').version")" >> $GITHUB_OUTPUT
+        env:
+          LIB: ${{ inputs.lib }}
+        run: |
+          version=$(jq -er '.version' "libs/$LIB/package.json")
+          echo "VERSION=$version" >> "$GITHUB_OUTPUT"
 
       - name: set to versioned zip ${{ inputs.lib }}-v${{ steps.get-version.outputs.VERSION }}.zip
         shell: bash
@@ -111,6 +111,9 @@ jobs:
           files: ./releases/${{ inputs.lib }}-v${{ steps.get-version.outputs.VERSION }}.zip
 
   release-npm:
+    permissions:
+      contents: read
+      id-token: write # Required for npm trusted publishing
     name: Release to npm registry
     needs: [build, test]
     runs-on: ubuntu-latest
