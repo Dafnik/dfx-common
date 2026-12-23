@@ -1,5 +1,19 @@
 # Changelog
 
+## 22.2.0
+
+### Minor Changes
+
+- Forward Angular request options such as `context`, `timeout`, `cache` and `withCredentials`
+- Add `responseType` to `createOpenAPIHttpClient()`, with matching return types for `blob`, `text` and `arraybuffer`
+- Send header parameters from `params.header` and accept plain objects as `headers`
+- Reject unknown request options on `createOpenAPIHttpClient()` at the type level. Options that were silently ignored before are now a type error.
+
+### Patch Changes
+
+- Send request bodies for all methods, including `DELETE`
+- Require `openapi-typescript-helpers` 0.1.0 or later. Older versions do not include the `Readable` and `Writable` types this library uses.
+
 ## dfx-openapi-22.1.0 - 2026-08-12
 
 * feat(dfx-openapi): add readOnly/writeOnly support via markers
