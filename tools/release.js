@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+const { execSync } = process.getBuiltinModule('child_process');
+const fs = process.getBuiltinModule('fs');
+const path = process.getBuiltinModule('path');
+const readline = process.getBuiltinModule('readline');
 
 // Configuration
 const PACKAGES_DIR = './libs'; // Adjust to your monorepo structure

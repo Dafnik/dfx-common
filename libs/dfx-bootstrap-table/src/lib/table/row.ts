@@ -75,7 +75,7 @@ export class NgbRowDef<T> extends CdkRowDef<T> {}
     role: 'row',
   },
   // See note on CdkTable for explanation on why this uses the eager change detection strategy.
-  // eslint-disable-next-line
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
   exportAs: 'ngbHeaderRow',
@@ -92,7 +92,7 @@ export class NgbHeaderRow extends CdkHeaderRow {}
     role: 'row',
   },
   // See note on CdkTable for explanation on why this uses the eager change detection strategy.
-  // eslint-disable-next-line
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
   exportAs: 'ngbFooterRow',
@@ -109,7 +109,7 @@ export class NgbFooterRow extends CdkFooterRow {}
     role: 'row',
   },
   // See note on CdkTable for explanation on why this uses the eager change detection strategy.
-  // eslint-disable-next-line
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
   exportAs: 'ngbRow',

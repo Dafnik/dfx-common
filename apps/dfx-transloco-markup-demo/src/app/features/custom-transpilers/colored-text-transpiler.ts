@@ -86,4 +86,4 @@ class ColorStart {
   constructor(public readonly cssColorValue: string) {}
 }
 
-const COLOR_END = new (class ColorEnd {})(); // eslint-disable-line @typescript-eslint/no-extraneous-class
+const COLOR_END = new (class ColorEnd {})();

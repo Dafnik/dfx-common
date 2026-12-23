@@ -64,7 +64,7 @@ import { ChangeDetectionStrategy, Component, HostBinding, Input, ViewEncapsulati
   ],
   encapsulation: ViewEncapsulation.None,
   // See note on CdkTable for explanation on why this uses the eager change detection strategy.
-  // eslint-disable-next-line
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [HeaderRowOutlet, DataRowOutlet, NoDataRowOutlet, FooterRowOutlet],
 })
