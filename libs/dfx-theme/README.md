@@ -56,6 +56,8 @@ You can run `ng add` again later, for example to enable storage or after you upd
 - The inline script is replaced with the current version and the values from `provideTheme()`. Your own changes to the script are lost, but attributes of the `<script>` tag, like `nonce`, are kept. If a value cannot be read from `provideTheme()`, the script keeps its value and `ng add` prints a warning. This also applies if `provideTheme()` is not in your app config but in another file.
 - With `--storage` or `--storage-key`, `withThemeStorage()` is added to the `provideTheme()` call in your app config. Storage that is already configured stays unchanged. If `provideTheme()` is in another file or gets features that `ng add` cannot read, like `...features`, `ng add` prints a warning and you have to add `withThemeStorage()` yourself.
 
+If `provideTheme()` is in another file and the inline script is not in your `index.html` yet, `ng add` cannot know that the app is already set up. It then adds a second `provideTheme()` to your app config, which you have to remove.
+
 For workspaces with multiple applications, pass the target project:
 
 ```bash

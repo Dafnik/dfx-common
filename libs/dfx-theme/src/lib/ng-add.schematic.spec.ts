@@ -280,6 +280,21 @@ export const appConfig: ApplicationConfig = {
       expect(warnings).toEqual([]);
     });
 
+    it('keeps the values of the script when unknown features may override the known ones', async () => {
+      const provider = "provideTheme(withThemeConfig({ defaultTheme: 'light' }), withThemeStorage({ key: 'other' }), ...features)";
+      const script = `const defaultTheme = 'dark'; const enableSystem = false; const useStorage = true; localStorage.getItem('app-theme')`;
+      const initialTree = createTreeWithScript(provider, script);
+
+      const warnings = await collectWarnings(() => runNgAdd({}, initialTree));
+      const indexHtml = initialTree.readText('/src/index.html');
+
+      expect(indexHtml).toContain("const defaultTheme = 'dark';");
+      expect(indexHtml).toContain('const enableSystem = false;');
+      expect(indexHtml).toContain('const useStorage = true;');
+      expect(indexHtml).toContain("localStorage.getItem('app-theme')");
+      expect(warnings).toEqual([expect.stringContaining('withThemeConfig()'), expect.stringContaining('Could not read the storage key')]);
+    });
+
     it('does not add storage when unknown features may already contain it', async () => {
       const initialTree = createTreeWithScript('provideTheme(...features)', oldScript);
       const appConfig = `const features = [withThemeStorage({ key: 'app-theme' })];\n${initialTree.readText('/src/app/app.config.ts')}`;

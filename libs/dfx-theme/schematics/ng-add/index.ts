@@ -98,14 +98,14 @@ function setUpThemeProvider(
   }
 
   const configCall = findCall(themeCall.arguments, 'withThemeConfig');
-  // Other arguments, like `...features` or `withMyFeature()`, can contain any setting
+  // Other arguments, like `...features` or `withMyFeature()`, can contain any setting and override the others
   const hasUnknownFeatures = !hasOnlyFeatureCalls(themeCall);
-  const defaultConfig = hasUnknownFeatures ? undefined : DEFAULT_THEME_CONFIG;
-  const config = configCall ? readThemeConfig(configCall) : defaultConfig;
+  const knownConfig = configCall ? readThemeConfig(configCall) : DEFAULT_THEME_CONFIG;
+  const config = hasUnknownFeatures ? undefined : knownConfig;
   const storageCall = findCall(themeCall.arguments, 'withThemeStorage');
 
   if (storageCall) {
-    const storageKey = readStorageKey(storageCall);
+    const storageKey = hasUnknownFeatures ? undefined : readStorageKey(storageCall);
 
     if (customStorageKey && customStorageKey !== storageKey) {
       context.logger.warn(`Theme storage is already configured in "${configPath}". The storage key "${customStorageKey}" was not applied.`);
