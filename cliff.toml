@@ -37,7 +37,6 @@ footer = ""
 # remove the leading and trailing whitespace
 trim = true
 
-
 [git]
 conventional_commits = true
 filter_unconventional = true
