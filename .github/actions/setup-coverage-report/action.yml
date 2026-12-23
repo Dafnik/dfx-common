@@ -10,7 +10,9 @@ runs:
   using: 'composite'
   steps:
     - name: Copy Coverage to predictable Location
-      run: cp ${{ inputs.path }} coverage/coverage.cobertura.xml
+      env:
+        REPORT: ${{ inputs.path }}
+      run: cp "$REPORT" coverage/coverage.cobertura.xml
       shell: bash
 
     - name: Code Coverage Summary Report

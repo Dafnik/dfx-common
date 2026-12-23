@@ -9,8 +9,6 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - uses: actions/checkout@v7
-
     - name: Set up Vite+
       uses: voidzero-dev/setup-vp@v1.23.2
       with:
@@ -21,7 +19,9 @@ runs:
 
     - name: test ${{ inputs.library }}
       shell: bash
-      run: vp exec ng test ${{ inputs.library }} --coverage --coverage-reporters=cobertura
+      env:
+        LIB: ${{ inputs.library }}
+      run: vp exec ng test "$LIB" --coverage --coverage-reporters=cobertura
 
     - name: setup coverage report
       uses: ./.github/actions/setup-coverage-report
