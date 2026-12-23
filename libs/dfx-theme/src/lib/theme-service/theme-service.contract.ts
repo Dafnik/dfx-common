@@ -8,7 +8,6 @@ export interface ThemeServiceContract extends OnDestroy {
   readonly resolvedTheme: Signal<ResolvedTheme>;
 
   readonly initialized: boolean;
-  readonly isForced: boolean;
 
   initialize(): void;
   setTheme(theme: Theme): void;

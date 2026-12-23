@@ -39,7 +39,6 @@ export function withThemeConfig(userConfig: {
   defaultTheme?: Theme;
   enableAutoInit?: boolean;
   enableSystem?: boolean;
-  forcedTheme?: Theme;
 }): ThemeConfigFeature {
   const config = { ...DEFAULT_THEME_CONFIG, ...userConfig } satisfies ThemeConfig;
   return {

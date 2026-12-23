@@ -51,7 +51,7 @@ To use a custom localStorage key:
 ng add dfx-theme --storage-key app-theme
 ```
 
-You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the key in the inline script. Storage that is already configured stays unchanged.
+You can run `ng add` again later to enable storage. It adds `withThemeStorage()` to your existing `provideTheme()` call and updates the inline script. Storage that is already configured stays unchanged.
 
 For workspaces with multiple applications, pass the target project:
 
@@ -128,7 +128,6 @@ export class CustomThemeService implements ThemeServiceContract {
   readonly systemTheme = signal<'light' | 'dark'>('light').asReadonly();
   readonly resolvedTheme = signal<'light' | 'dark'>('light').asReadonly();
   readonly initialized = false;
-  readonly isForced = false;
 
   initialize(): void {}
   setTheme(theme: Theme): void {
@@ -193,7 +192,7 @@ body {
     // Keep these values in sync with provideTheme().
     const defaultTheme = 'system';
     const enableSystem = true;
-    const forcedTheme = undefined;
+    const useStorage = true;
 
     function isSupported(theme) {
       return theme === 'light' || theme === 'dark' || (theme === 'system' && enableSystem);
@@ -201,15 +200,15 @@ body {
 
     function getStoredTheme() {
       try {
-        return localStorage.getItem('theme');
+        return useStorage ? localStorage.getItem('theme') : null;
       } catch {
         return null; // localStorage is blocked
       }
     }
 
-    const theme = forcedTheme || [getStoredTheme(), defaultTheme].find(isSupported);
+    const theme = [getStoredTheme(), defaultTheme].find(isSupported);
     const isSystemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-    const resolvedTheme = theme === 'dark' || (theme === 'system' && enableSystem && isSystemDark) ? 'dark' : 'light';
+    const resolvedTheme = theme === 'dark' || (theme === 'system' && isSystemDark) ? 'dark' : 'light';
 
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
@@ -222,7 +221,8 @@ body {
 
 The script runs before Angular and cannot read your configuration. Keep these values in sync with `provideTheme()`:
 
-- `defaultTheme`, `enableSystem` and `forcedTheme`: the values you pass to `withThemeConfig()`
+- `defaultTheme` and `enableSystem`: the values you pass to `withThemeConfig()`
+- `useStorage`: `true` if you use `withThemeStorage()`, otherwise `false`
 - `'theme'` in `localStorage.getItem('theme')`: the `key` you pass to `withThemeStorage()`
 
 The script sets a `light` or `dark` class, `data-theme` and `color-scheme` on `<html>`, so it works with every built-in strategy. When the theme changes, `ThemeService` keeps these markers in sync, whichever strategies you use. Custom strategies run afterwards and can override them.
@@ -244,7 +244,6 @@ interface ThemeConfig {
   defaultTheme?: 'light' | 'dark' | 'system'; // Default: 'system'
   enableAutoInit?: boolean; // Default: true
   enableSystem?: boolean; // Default: true
-  forcedTheme?: 'light' | 'dark' | 'system'; // Default: undefined
 }
 ```
 
@@ -372,7 +371,7 @@ provideTheme(
 );
 ```
 
-Remember to also change the key in the [inline script](#how-to-prevent-theme-flash-fouc-with-an-inline-script).
+Remember to also set `useStorage` and the key in the [inline script](#how-to-prevent-theme-flash-fouc-with-an-inline-script).
 
 A theme is only saved after `setTheme()` or `toggle()`. Visitors who never chose a theme follow `defaultTheme`, even if you change it later.
 
@@ -393,19 +392,19 @@ provideTheme(
 
 `system` is then never the active theme. A stored `system` theme falls back to `defaultTheme`, and `defaultTheme: 'system'`, which is the default, falls back to `light`.
 
-#### Forced Theme (for demos)
+#### Single Theme
+
+To always use one theme, set it as the default, leave out `withThemeStorage()` and don't offer a way to change it:
 
 ```typescript
 import { provideTheme, withThemeConfig } from 'dfx-theme';
 
 provideTheme(
   withThemeConfig({
-    forcedTheme: 'dark',
+    defaultTheme: 'dark',
   }),
 );
 ```
-
-`setTheme()` and `toggle()` have no effect while a theme is forced. With `forcedTheme: 'system'`, the app always follows the operating system.
 
 ## API Reference
 
@@ -417,7 +416,6 @@ provideTheme(
 - `systemTheme()` - Readonly signal for system theme preference
 - `resolvedTheme()` - Computed signal for the actual applied theme
 - `initialized` - Boolean property indicating if service is initialized
-- `isForced` - Boolean property indicating if forced theme is active
 
 #### Methods
 

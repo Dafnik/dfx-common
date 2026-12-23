@@ -85,14 +85,6 @@ describe('ThemeService', () => {
     expect(removeSpy.mock.calls[0][0]).toBe(addSpy.mock.calls[0][0]);
   });
 
-  it('should resolve forced theme on server', () => {
-    const service = setup('server', { ...baseConfig, forcedTheme: 'dark' });
-
-    service.initialize();
-
-    expect(service.resolvedTheme()).toBe('dark');
-  });
-
   it('should use a non-system default theme on server', () => {
     const service = setup('server', { ...baseConfig, defaultTheme: 'dark' });
 
@@ -116,44 +108,6 @@ describe('ThemeService', () => {
 
   it('should not expose a cleanup method', () => {
     expect('cleanup' in setup('browser')).toBe(false);
-  });
-
-  describe('forced system theme', () => {
-    const forcedSystem: ThemeConfig = { ...baseConfig, defaultTheme: 'dark', forcedTheme: 'system' };
-
-    it('should follow the system theme instead of the default theme', () => {
-      const system = stubSystemTheme('light');
-      const service = setup('browser', forcedSystem);
-      service.initialize();
-
-      expect(service.resolvedTheme()).toBe('light');
-
-      system.change('dark');
-      expect(service.resolvedTheme()).toBe('dark');
-    });
-
-    it('should follow the system theme instead of a stored theme', () => {
-      stubSystemTheme('light');
-      const service = setup('browser', forcedSystem, { storage: createStorage('dark') });
-      service.initialize();
-
-      expect(service.resolvedTheme()).toBe('light');
-    });
-
-    it('should resolve to light when system is disabled', () => {
-      stubSystemTheme('dark');
-      const service = setup('browser', { ...forcedSystem, enableSystem: false });
-      service.initialize();
-
-      expect(service.resolvedTheme()).toBe('light');
-    });
-
-    it('should resolve to light on the server', () => {
-      const service = setup('server', forcedSystem);
-      service.initialize();
-
-      expect(service.resolvedTheme()).toBe('light');
-    });
   });
 
   describe('disabled system theme', () => {

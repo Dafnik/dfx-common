@@ -4,7 +4,7 @@
   // Keep these values in sync with provideTheme().
   const defaultTheme = 'system';
   const enableSystem = true;
-  const forcedTheme = undefined;
+  const useStorage = __DFX_THEME_USE_STORAGE__;
 
   function isSupported(theme) {
     return theme === 'light' || theme === 'dark' || (theme === 'system' && enableSystem);
@@ -12,15 +12,15 @@
 
   function getStoredTheme() {
     try {
-      return localStorage.getItem(__DFX_THEME_STORAGE_KEY__);
+      return useStorage ? localStorage.getItem(__DFX_THEME_STORAGE_KEY__) : null;
     } catch {
       return null; // localStorage is blocked
     }
   }
 
-  const theme = forcedTheme || [getStoredTheme(), defaultTheme].find(isSupported);
+  const theme = [getStoredTheme(), defaultTheme].find(isSupported);
   const isSystemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const resolvedTheme = theme === 'dark' || (theme === 'system' && enableSystem && isSystemDark) ? 'dark' : 'light';
+  const resolvedTheme = theme === 'dark' || (theme === 'system' && isSystemDark) ? 'dark' : 'light';
 
   const root = document.documentElement;
   root.classList.remove('light', 'dark');

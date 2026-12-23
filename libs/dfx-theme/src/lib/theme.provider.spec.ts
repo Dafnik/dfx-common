@@ -16,7 +16,6 @@ class CustomThemeService implements ThemeServiceContract {
   readonly systemTheme = signal<'light' | 'dark'>('light').asReadonly();
   readonly resolvedTheme = signal<'light' | 'dark'>('dark').asReadonly();
   readonly initialized = false;
-  readonly isForced = false;
 
   initialize = vi.fn();
   setTheme = vi.fn((theme: Theme) => this.themeSignal.set(theme));

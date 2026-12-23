@@ -14,9 +14,12 @@ interface NgAddOptions {
 
 const DEFAULT_STORAGE_KEY = 'theme';
 const FLASH_PREVENTION_MARKER = 'dfx-theme Flash Prevention';
+const USE_STORAGE_PLACEHOLDER = '__DFX_THEME_USE_STORAGE__';
 const STORAGE_KEY_PLACEHOLDER = '__DFX_THEME_STORAGE_KEY__';
 
 interface ThemeProviderSetup {
+  /** Whether the provider uses storage. */
+  useStorage: boolean;
   /** Whether this run enabled storage in the application config. */
   storageAdded: boolean;
   /** The storage key the provider uses, or `undefined` if it could not be determined. */
@@ -58,7 +61,7 @@ function setUpThemeProvider(
     addNamedImports(tree, configPath, useStorage ? ['provideTheme', 'withThemeStorage'] : ['provideTheme'], 'dfx-theme');
     addProviderToApplicationConfig(tree, configPath, `provideTheme(${storageFeature})`);
 
-    return { storageAdded: useStorage, storageKey: requestedStorageKey };
+    return { useStorage, storageAdded: useStorage, storageKey: requestedStorageKey };
   }
 
   const storageCall = findCall(source, 'withThemeStorage');
@@ -70,7 +73,7 @@ function setUpThemeProvider(
       context.logger.warn(`Theme storage is already configured in "${configPath}". The storage key "${customStorageKey}" was not applied.`);
     }
 
-    return { storageAdded: false, storageKey };
+    return { useStorage: true, storageAdded: false, storageKey };
   }
 
   if (useStorage) {
@@ -78,7 +81,7 @@ function setUpThemeProvider(
     addNamedImports(tree, configPath, ['withThemeStorage'], 'dfx-theme');
   }
 
-  return { storageAdded: useStorage, storageKey: requestedStorageKey };
+  return { useStorage, storageAdded: useStorage, storageKey: requestedStorageKey };
 }
 
 function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, project: ProjectDefinition, setup: ThemeProviderSetup): void {
@@ -93,7 +96,7 @@ function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, proje
 
   if (indexHtml.includes(FLASH_PREVENTION_MARKER)) {
     if (setup.storageAdded) {
-      updateFlashPreventionStorageKey(tree, context, indexPath, indexHtml, storageKey);
+      enableFlashPreventionStorage(tree, context, indexPath, indexHtml, storageKey);
     }
     return;
   }
@@ -111,11 +114,11 @@ function setUpFlashPreventionScript(tree: Tree, context: SchematicContext, proje
   }
 
   const recorder = tree.beginUpdate(indexPath);
-  recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(storageKey)}`);
+  recorder.insertRight(headMatch.index + headMatch[0].length, `\n${createFlashPreventionScript(setup.useStorage, storageKey)}`);
   tree.commitUpdate(recorder);
 }
 
-function updateFlashPreventionStorageKey(
+function enableFlashPreventionStorage(
   tree: Tree,
   context: SchematicContext,
   indexPath: string,
@@ -129,15 +132,16 @@ function updateFlashPreventionStorageKey(
 
   if (!keyMatch) {
     context.logger.warn(
-      `Could not update the flash prevention script in "${indexPath}". Set its storage key to ${JSON.stringify(storageKey)}.`,
+      `Could not update the flash prevention script in "${indexPath}". Enable storage in it and set its storage key to ${JSON.stringify(storageKey)}.`,
     );
     return;
   }
 
-  const literalStart = scriptStart + keyMatch.index + keyMatch[1].length;
-  const literalEnd = scriptStart + keyMatch.index + keyMatch[0].length;
+  const updatedScript = script
+    .replace(keyMatch[0], () => keyMatch[1] + toInlineScriptString(storageKey))
+    .replace(/\bconst useStorage = false\b/, 'const useStorage = true');
 
-  tree.overwrite(indexPath, indexHtml.slice(0, literalStart) + toInlineScriptString(storageKey) + indexHtml.slice(literalEnd));
+  tree.overwrite(indexPath, indexHtml.slice(0, scriptStart) + updatedScript + indexHtml.slice(scriptStart + script.length));
 }
 
 async function readWorkspace(tree: Tree): Promise<WorkspaceDefinition> {
@@ -430,8 +434,9 @@ function insertProvidersProperty(tree: Tree, path: string, source: string, provi
   tree.commitUpdate(recorder);
 }
 
-function createFlashPreventionScript(storageKey: string): string {
+function createFlashPreventionScript(useStorage: boolean, storageKey: string): string {
   const script = readFlashPreventionAsset()
+    .replace(USE_STORAGE_PLACEHOLDER, String(useStorage))
     .replace(STORAGE_KEY_PLACEHOLDER, () => toInlineScriptString(storageKey))
     .trim()
     .replace(/^(?=.)/gm, '      ');

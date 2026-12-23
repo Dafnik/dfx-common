@@ -18,6 +18,7 @@ describe('dfx-theme ng-add schematic', () => {
     expect(appConfig).toContain('providers: [provideTheme()]');
     expect(indexHtml).toContain('dfx-theme Flash Prevention');
     expect(indexHtml).toContain('localStorage.getItem("theme")');
+    expect(indexHtml).toContain('const useStorage = false;');
   });
 
   it('adds storage support when storage is enabled', async () => {
@@ -28,6 +29,7 @@ describe('dfx-theme ng-add schematic', () => {
     expect(appConfig).toContain("import { provideTheme, withThemeStorage } from 'dfx-theme';");
     expect(appConfig).toContain('providers: [provideTheme(withThemeStorage())]');
     expect(indexHtml).toContain('localStorage.getItem("theme")');
+    expect(indexHtml).toContain('const useStorage = true;');
   });
 
   it('adds storage support with a custom storage key', async () => {
@@ -101,6 +103,7 @@ export const appConfig: ApplicationConfig = {
       expect(appConfig).toContain("import { provideTheme, withThemeStorage } from 'dfx-theme';");
       expect(appConfig).toContain('providers: [provideTheme(withThemeStorage())]');
       expect(tree.readText('/src/index.html')).toContain('localStorage.getItem("theme")');
+      expect(tree.readText('/src/index.html')).toContain('const useStorage = true;');
     });
 
     it('adds the storage key to the provider and the existing script', async () => {
@@ -110,6 +113,7 @@ export const appConfig: ApplicationConfig = {
       expect(tree.readText('/src/app/app.config.ts')).toContain("providers: [provideTheme(withThemeStorage({ key: 'app-theme' }))]");
       expect(indexHtml).toContain('localStorage.getItem("app-theme")');
       expect(indexHtml).not.toContain('getItem("theme")');
+      expect(indexHtml).toContain('const useStorage = true;');
       expect(indexHtml.match(/dfx-theme Flash Prevention/g)).toHaveLength(1);
     });
 
@@ -214,6 +218,7 @@ export const appConfig: ApplicationConfig = {
 
         expect(tree.readText('/src/app/app.config.ts')).toContain(`[${provider}, existingProvider]`);
         expect(tree.readText('/src/index.html')).toContain(`localStorage.getItem("${key}")`);
+        expect(tree.readText('/src/index.html')).toContain('const useStorage = true;');
       });
 
       expect(warnings).toEqual([]);

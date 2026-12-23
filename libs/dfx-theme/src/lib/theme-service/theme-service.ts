@@ -39,25 +39,13 @@ export class ThemeService implements ThemeServiceContract, OnDestroy {
   readonly theme = this.themeSignal.asReadonly();
   readonly systemTheme = this.systemThemeSignal.asReadonly();
   readonly resolvedTheme = computed(() => {
-    const theme = this.config.forcedTheme || this.themeSignal();
-    if (theme === 'system') {
-      if (isPlatformBrowser(this.platformId) && this.config.enableSystem) {
-        return this.systemThemeSignal();
-      }
-
-      return 'light';
-    }
-
-    return theme;
+    const theme = this.themeSignal();
+    return theme === 'system' ? this.systemThemeSignal() : theme;
   });
 
   // Getters
   get initialized(): boolean {
     return this.isInitialized;
-  }
-
-  get isForced(): boolean {
-    return !!this.config.forcedTheme;
   }
 
   // Public methods
@@ -91,11 +79,6 @@ export class ThemeService implements ThemeServiceContract, OnDestroy {
       return;
     }
 
-    if (this.config.forcedTheme) {
-      console.warn('Theme cannot be changed while forced theme is active');
-      return;
-    }
-
     if (!this.isSupported(theme)) {
       console.warn(`Theme "${theme}" is not supported. Available themes: ${this.supportedThemes.join(', ')}`);
       return;
@@ -105,8 +88,8 @@ export class ThemeService implements ThemeServiceContract, OnDestroy {
   }
 
   toggle(): void {
-    if (this.isDestroyed || this.config.forcedTheme) {
-      console.warn(this.isDestroyed ? 'ThemeService has been destroyed' : 'Theme cannot be toggled while forced theme is active');
+    if (this.isDestroyed) {
+      console.warn('ThemeService has been destroyed');
       return;
     }
 

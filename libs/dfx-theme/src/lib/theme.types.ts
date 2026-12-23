@@ -6,7 +6,6 @@ export interface ThemeConfig {
   defaultTheme: Theme;
   enableAutoInit: boolean;
   enableSystem: boolean;
-  forcedTheme?: Theme;
 }
 
 export type ThemeStrategy = (element: HTMLElement, theme: ResolvedTheme) => void;

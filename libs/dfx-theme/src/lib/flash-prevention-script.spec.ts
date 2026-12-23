@@ -11,15 +11,14 @@ import type { ResolvedTheme, Theme } from './theme.types';
 interface Scenario {
   defaultTheme: Theme;
   enableSystem: boolean;
-  forcedTheme: Theme | undefined;
   storedTheme: string | null;
   systemTheme: ResolvedTheme;
+  useStorage: boolean;
 }
 
-const asset = readFileSync('libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js', 'utf8').replace(
-  '__DFX_THEME_STORAGE_KEY__',
-  "'theme'",
-);
+const asset = readFileSync('libs/dfx-theme/schematics/ng-add/files/fouc-prevention.js', 'utf8')
+  .replace('__DFX_THEME_USE_STORAGE__', 'true')
+  .replace('__DFX_THEME_STORAGE_KEY__', "'theme'");
 const root = document.documentElement;
 
 describe('flash prevention script', () => {
@@ -73,12 +72,10 @@ describe('flash prevention script', () => {
     expectMarkers('dark');
   });
 
-  it('uses the forced theme when localStorage throws', () => {
-    vi.stubGlobal('localStorage', undefined);
+  it('does not read localStorage when storage is disabled', () => {
+    runScript({ useStorage: false, storedTheme: 'dark', systemTheme: 'light' });
 
-    runScript({ forcedTheme: 'dark', systemTheme: 'light' }, false);
-
-    expectMarkers('dark');
+    expectMarkers('light');
   });
 
   it('uses light for the system theme when matchMedia is missing', () => {
@@ -100,7 +97,7 @@ describe('flash prevention script', () => {
 
       TestBed.configureTestingModule({
         providers: [
-          provideTheme(withThemeStorage(), withThemeConfig({ ...scenario, enableAutoInit: false })),
+          provideTheme(...(scenario.useStorage ? [withThemeStorage()] : []), withThemeConfig({ ...scenario, enableAutoInit: false })),
           { provide: PLATFORM_ID, useValue: 'browser' },
         ],
       });
@@ -122,7 +119,7 @@ function reset(): void {
 }
 
 function runScript(scenario: Partial<Scenario>, stubStorage = true): void {
-  const { defaultTheme = 'system', enableSystem = true, forcedTheme, storedTheme = null, systemTheme = 'light' } = scenario;
+  const { defaultTheme = 'system', enableSystem = true, storedTheme = null, systemTheme = 'light', useStorage = true } = scenario;
 
   if (stubStorage) {
     vi.stubGlobal('localStorage', createStorage(storedTheme));
@@ -130,7 +127,7 @@ function runScript(scenario: Partial<Scenario>, stubStorage = true): void {
   vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: systemTheme === 'dark' }));
 
   let script = asset;
-  for (const [name, value] of Object.entries({ defaultTheme, enableSystem, forcedTheme })) {
+  for (const [name, value] of Object.entries({ defaultTheme, enableSystem, useStorage })) {
     const declaration = new RegExp(`const ${name} = .*;`);
     expect(script).toMatch(declaration);
     script = script.replace(declaration, `const ${name} = ${JSON.stringify(value)};`);
@@ -152,9 +149,9 @@ function createScenarios(): Scenario[] {
 
   return themes.flatMap((defaultTheme) =>
     [true, false].flatMap((enableSystem) =>
-      [undefined, ...themes].flatMap((forcedTheme) =>
+      [true, false].flatMap((useStorage) =>
         [null, 'blue', ...themes].flatMap((storedTheme) =>
-          (['light', 'dark'] as const).map((systemTheme) => ({ defaultTheme, enableSystem, forcedTheme, storedTheme, systemTheme })),
+          (['light', 'dark'] as const).map((systemTheme) => ({ defaultTheme, enableSystem, storedTheme, systemTheme, useStorage })),
         ),
       ),
     ),
