@@ -57,10 +57,7 @@ function readChangesets() {
 function pendingChanges(name) {
   return readChangesets()
     .filter((change) => change.name === name)
-    .map(({ path, type, summary }) => ({
-      path,
-      change: { type, summary, commit: git('log', '-1', '--diff-filter=A', '--format=%H', '--', path) },
-    }));
+    .map(({ path, type, summary }) => ({ path, change: { type, summary } }));
 }
 
 function nextVersion(pkg, base, changes, beta, override) {
@@ -84,10 +81,9 @@ function nextVersion(pkg, base, changes, beta, override) {
   return version;
 }
 
-// Changesets changelog format.
-function renderEntry({ summary, commit }) {
-  const text = summary.replace(/\n(?=[^\n])/g, '\n  ');
-  return `- ${commit ? `${commit.slice(0, 7)}: ` : ''}${text}`;
+// Changesets changelog format, without the commit hashes.
+function renderEntry({ summary }) {
+  return `- ${summary.replace(/\n(?=[^\n])/g, '\n  ')}`;
 }
 
 function renderNotes(changes) {
