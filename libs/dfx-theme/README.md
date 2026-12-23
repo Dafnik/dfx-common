@@ -116,11 +116,11 @@ export class HeaderComponent {
 If you need different behavior, provide your own class for `ThemeService`. Your components keep injecting `ThemeService`, and `provideTheme()` creates your class when the application starts.
 
 ```typescript
-import { ApplicationConfig, DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { ApplicationConfig, DOCUMENT, Service, computed, effect, inject, signal } from '@angular/core';
 
 import { ResolvedTheme, Theme, ThemeService, provideTheme } from 'dfx-theme';
 
-@Injectable()
+@Service({ autoProvided: false })
 export class MyThemeService implements Pick<ThemeService, keyof ThemeService> {
   private readonly root = inject(DOCUMENT).documentElement;
 

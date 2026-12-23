@@ -1,13 +1,11 @@
 import { isPlatformBrowser } from '@angular/common';
-import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, PLATFORM_ID, Service, computed, effect, inject, signal } from '@angular/core';
 
 import { THEME_CONFIG, THEME_STORAGE_KEY, THEME_STORAGE_MANAGER, THEME_STRATEGIES } from '../theme-config';
 import { applyTheme, createScriptMarkerStrategy } from '../theme-dom';
 import { ResolvedTheme, Theme } from '../theme.types';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class ThemeService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly config = inject(THEME_CONFIG);
