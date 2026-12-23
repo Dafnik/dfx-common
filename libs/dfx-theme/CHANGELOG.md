@@ -1,5 +1,11 @@
 # Changelog
 
+## 22.2.0 - 2026-12-23
+
+### Minor Changes
+
+- In workspaces with multiple applications, `ng add dfx-theme` now sets up the application of the current folder if you don't pass `--project`.
+
 ## 22.1.0 - 2026-12-23
 
 ### Minor Changes
